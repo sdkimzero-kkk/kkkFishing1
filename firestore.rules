@@ -1,0 +1,424 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: users
+// Document ID: {userId} (must match Firebase Auth request.auth.uid)
+// Fields (all required; exact schema enforced on create and update):
+//   - uid: string (required, immutable) - Must equal {userId} and request.auth.uid
+//   - email: string (required, 3..254 chars, valid email structure) - User email address (PII)
+//   - nickname: string (required, raw 2..30 chars, trimmed 2..15 chars) - In-app display nickname
+//   - authProvider: string (required, immutable, enum: 'email' | 'google') - Initial sign-up provider
+//   - createdAt: timestamp (required, immutable, must equal request.time on create) - Account profile creation time
+//   - updatedAt: timestamp (required, must equal request.time on create and update) - Last profile update time
+//
+// Collection: posts
+// Document ID: {postId} (1..64 chars, must match data.postId)
+// Fields (all required; exact schema enforced on create; updates denied in MVP 002):
+//   - postId: string (required, 1..64 chars, must equal {postId}) - Unique post ID
+//   - boardType: string (required, enum: 'chat' | 'catch_photo') - Board discriminator
+//   - category: string (required, board-consistent enum) -
+//       'catch_photo' for catch_photo board;
+//       'catch_share' | 'point_share' | 'eco_cleanup' | 'free_talk' for chat board
+//   - authorUid: string (required, 1..128 chars, must equal request.auth.uid) - Post author UID
+//   - authorNickname: string (required, raw 2..30 chars, trimmed 2..15 chars) - Denormalized display nickname
+//   - title: string (required, raw <= 100 chars; chat trimmed 2..60, catch_photo trimmed 0..60) - Post title
+//   - content: string (required, raw <= 1500 chars; chat trimmed 5..1000, catch_photo trimmed 0..1000) - Post body
+//   - seaRegion: string (required; chat: '' | 'east' | 'west' | 'south' | 'jeju' | 'other';
+//       catch_photo: 'east' | 'west' | 'south' | 'jeju' | 'other') - Coarse sea region
+//   - locationName: string (required, raw <= 60 chars; chat trimmed 0..30, catch_photo trimmed 2..30) - Coarse location label
+//   - fishSpecies: list<string> (required, 0..5 items, subset of 9 allowed species keys) - Fish species tags
+//   - imageUrls: list<string> (required; chat 0..3 items, catch_photo 1..3 items; each https:// URL <= 2048 chars)
+//   - imagePaths: list<string> (required, same size as imageUrls; each scoped to posts/{authorUid}/{postId}/{fileName})
+//   - commentCount: int (required, must equal 0 on create) - Initial comment count
+//   - createdAt: timestamp (required, immutable, must equal request.time on create) - Creation timestamp
+//
+// Subcollection: posts/{postId}/comments
+// Document ID: {commentId} (1..64 chars, must match data.commentId)
+// Fields (all required; exact schema enforced on create; updates denied in MVP 002):
+//   - commentId: string (required, 1..64 chars, must equal {commentId}) - Unique comment ID
+//   - postId: string (required, 1..64 chars, must equal parent {postId}) - Parent post ID
+//   - authorUid: string (required, 1..128 chars, must equal request.auth.uid) - Comment author UID
+//   - authorNickname: string (required, raw 2..30 chars, trimmed 2..15 chars) - Denormalized display nickname
+//   - content: string (required, raw <= 400 chars, trimmed 1..300 chars) - Comment body
+//   - createdAt: timestamp (required, immutable, must equal request.time on create) - Creation timestamp
+//
+// Access & Privacy Assumptions:
+//   - users/{userId} contains PII (email) and MUST NEVER be publicly readable
+//     or readable/listable by other authenticated users.
+//   - Clients only perform single-document get, create, and update on their own
+//     users/{request.auth.uid} document; collection listing and deletion are denied.
+//   - posts/{postId} and posts/{postId}/comments/{commentId} are intentionally
+//     publicly readable (explicit Feature 002 requirement for guest/signed-in feeds
+//     and home recent news) and MUST NOT contain PII or precise GPS coordinates.
+//   - Post and comment creation require authentication and strict author ownership;
+//     updates are disabled in MVP 002; deletion is restricted to the original author.
+//   - All other collections and subcollections are denied by default.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is authenticated via Firebase Auth.
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the document path {userId}.
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user owns the existing document based on its uid field.
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    // Check if the authenticated user is the original author of an existing post/comment.
+    function isAuthor() {
+      return isAuthenticated() &&
+        resource.data.authorUid is string &&
+        resource.data.authorUid == request.auth.uid;
+    }
+
+    // Verify uid has not been tampered with on create.
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field is not modified on update.
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate that all required fields exist in the incoming document.
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the incoming document contains only allowed fields.
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate exact schema keys (no missing required fields, no extraneous fields).
+    function hasExactFields(fields) {
+      return hasRequiredFields(fields) && hasOnlyAllowedFields(fields);
+    }
+
+    // Validate that immutable fields have not changed on update.
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate email: non-empty string, 3..254 chars, basic email structure without whitespace.
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 3 &&
+        email.size() <= 254 &&
+        email.matches('^[^\\s@]+@[^\\s@]+$');
+    }
+
+    // Validate nickname: string with raw DoS bound (<= 30 chars) and trimmed length 2..15 chars.
+    function isValidNickname(nickname) {
+      return nickname is string &&
+        nickname.size() >= 2 &&
+        nickname.size() <= 30 &&
+        nickname.trim().size() >= 2 &&
+        nickname.trim().size() <= 15;
+    }
+
+    // Validate authProvider enum.
+    function isValidAuthProvider(provider) {
+      return provider is string &&
+        provider in ['email', 'google'];
+    }
+
+    // Validate a string with explicit raw DoS limit and trimmed min/max bounds.
+    function isValidTrimmedString(value, minTrimmed, maxTrimmed, maxRaw) {
+      return value is string &&
+        value.size() <= maxRaw &&
+        value.trim().size() >= minTrimmed &&
+        value.trim().size() <= maxTrimmed;
+    }
+
+    // Validate document ID format and match against path parameter.
+    function isValidDocId(value, pathId) {
+      return value is string &&
+        value == pathId &&
+        value.size() >= 1 &&
+        value.size() <= 64;
+    }
+
+    // Validate authorUid matches authenticated user and stays within sane UID bounds.
+    function isValidAuthorUid(authorUid) {
+      return authorUid is string &&
+        authorUid == request.auth.uid &&
+        authorUid.size() >= 1 &&
+        authorUid.size() <= 128;
+    }
+
+    // Check that the parent post document exists before allowing comment creation.
+    function postExists(postId) {
+      return exists(/databases/$(database)/documents/posts/$(postId));
+    }
+
+    // Allowed fish species keys for Feature 002.
+    function allowedFishSpecies() {
+      return [
+        'black_porgy',
+        'rockfish',
+        'flounder',
+        'mackerel',
+        'jacopever',
+        'sea_bass',
+        'webfoot_octopus',
+        'cuttlefish',
+        'other'
+      ];
+    }
+
+    // Validate fishSpecies list: 0..5 items, all within allowedFishSpecies().
+    function isValidFishSpecies(species) {
+      return species is list &&
+        species.size() <= 5 &&
+        (species.size() == 0 || species.hasOnly(allowedFishSpecies()));
+    }
+
+    // Validate a single HTTPS image URL with strict DoS length bound.
+    function isValidImageUrl(url) {
+      return url is string &&
+        url.size() >= 10 &&
+        url.size() <= 2048 &&
+        url.matches('^https://.*');
+    }
+
+    // Validate imageUrls list size (minCount..maxCount, max 3) and each URL element.
+    function isValidImageUrlList(urls, minCount, maxCount) {
+      return urls is list &&
+        urls.size() >= minCount &&
+        urls.size() <= maxCount &&
+        (urls.size() < 1 || isValidImageUrl(urls[0])) &&
+        (urls.size() < 2 || isValidImageUrl(urls[1])) &&
+        (urls.size() < 3 || isValidImageUrl(urls[2]));
+    }
+
+    // Validate split segments of a Storage image path: posts/{authorUid}/{postId}/{fileName}.
+    function hasValidPostImagePathSegments(parts, authorUid, postId) {
+      return parts.size() == 4 &&
+        parts[0] == 'posts' &&
+        parts[1] == authorUid &&
+        parts[2] == postId &&
+        parts[3].size() >= 1 &&
+        parts[3].size() <= 128 &&
+        parts[3] != '.' &&
+        parts[3] != '..';
+    }
+
+    // Validate a single Storage image path is string-typed, bounded, and scoped to author/post.
+    function isValidPostImagePath(path, authorUid, postId) {
+      return path is string &&
+        path.size() >= 1 &&
+        path.size() <= 256 &&
+        hasValidPostImagePathSegments(path.split('/'), authorUid, postId);
+    }
+
+    // Validate imagePaths list matches imageUrls count (0..3) and every path is scoped.
+    function isValidImagePathList(paths, expectedSize, authorUid, postId) {
+      return paths is list &&
+        paths.size() == expectedSize &&
+        paths.size() <= 3 &&
+        (paths.size() < 1 || isValidPostImagePath(paths[0], authorUid, postId)) &&
+        (paths.size() < 2 || isValidPostImagePath(paths[1], authorUid, postId)) &&
+        (paths.size() < 3 || isValidPostImagePath(paths[2], authorUid, postId));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function userAllowedFields() {
+      return ['uid', 'email', 'nickname', 'authProvider', 'createdAt', 'updatedAt'];
+    }
+
+    function isValidUser(data, userId) {
+      return hasExactFields(userAllowedFields()) &&
+        data.uid is string &&
+        data.uid == userId &&
+        isValidEmail(data.email) &&
+        isValidNickname(data.nickname) &&
+        isValidAuthProvider(data.authProvider) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function postAllowedFields() {
+      return [
+        'postId',
+        'boardType',
+        'category',
+        'authorUid',
+        'authorNickname',
+        'title',
+        'content',
+        'seaRegion',
+        'locationName',
+        'fishSpecies',
+        'imageUrls',
+        'imagePaths',
+        'commentCount',
+        'createdAt'
+      ];
+    }
+
+    function isValidChatPostFields(data) {
+      return data.boardType == 'chat' &&
+        data.category is string &&
+        data.category in ['catch_share', 'point_share', 'eco_cleanup', 'free_talk'] &&
+        isValidTrimmedString(data.title, 2, 60, 100) &&
+        isValidTrimmedString(data.content, 5, 1000, 1500) &&
+        data.seaRegion is string &&
+        data.seaRegion in ['', 'east', 'west', 'south', 'jeju', 'other'] &&
+        isValidTrimmedString(data.locationName, 0, 30, 60) &&
+        isValidImageUrlList(data.imageUrls, 0, 3);
+    }
+
+    function isValidCatchPhotoPostFields(data) {
+      return data.boardType == 'catch_photo' &&
+        data.category is string &&
+        data.category == 'catch_photo' &&
+        isValidTrimmedString(data.title, 0, 60, 100) &&
+        isValidTrimmedString(data.content, 0, 1000, 1500) &&
+        data.seaRegion is string &&
+        data.seaRegion in ['east', 'west', 'south', 'jeju', 'other'] &&
+        isValidTrimmedString(data.locationName, 2, 30, 60) &&
+        isValidImageUrlList(data.imageUrls, 1, 3);
+    }
+
+    function isValidPost(data, postId) {
+      return hasExactFields(postAllowedFields()) &&
+        isValidDocId(data.postId, postId) &&
+        data.boardType is string &&
+        data.boardType in ['chat', 'catch_photo'] &&
+        isValidAuthorUid(data.authorUid) &&
+        isValidNickname(data.authorNickname) &&
+        (isValidChatPostFields(data) || isValidCatchPhotoPostFields(data)) &&
+        isValidImagePathList(data.imagePaths, data.imageUrls.size(), data.authorUid, postId) &&
+        isValidFishSpecies(data.fishSpecies) &&
+        data.commentCount is int &&
+        data.commentCount == 0 &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    function commentAllowedFields() {
+      return [
+        'commentId',
+        'postId',
+        'authorUid',
+        'authorNickname',
+        'content',
+        'createdAt'
+      ];
+    }
+
+    function isValidComment(data, postId, commentId) {
+      return hasExactFields(commentAllowedFields()) &&
+        isValidDocId(data.commentId, commentId) &&
+        isValidDocId(data.postId, postId) &&
+        isValidAuthorUid(data.authorUid) &&
+        isValidNickname(data.authorNickname) &&
+        isValidTrimmedString(data.content, 1, 300, 400) &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User profile documents (contains PII: email).
+    match /users/{userId} {
+      // Allow authenticated owners to read their own profile document only.
+      // Supports existence check on first sign-in before profile creation.
+      allow get: if isOwner(userId);
+
+      // Disallow collection queries / enumeration of user profiles.
+      allow list: if false;
+
+      // Allow authenticated owners to create their own profile with exact schema
+      // and server-assigned timestamps.
+      allow create: if isOwner(userId) &&
+        uidUnchanged() &&
+        isValidUser(request.resource.data, userId) &&
+        request.resource.data.createdAt == request.time;
+
+      // Allow authenticated owners to update mutable fields (email, nickname, updatedAt)
+      // while enforcing full schema validation and locking immutable fields.
+      allow update: if isOwner(userId) &&
+        isDocOwner() &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['uid', 'authProvider', 'createdAt']) &&
+        isValidUser(request.resource.data, userId);
+
+      // Account deletion is not supported in 001; reserved for future deletion flow.
+      allow delete: if false;
+    }
+
+    // Community chat and catch photo posts (publicly readable; no PII or exact GPS).
+    match /posts/{postId} {
+      // Public read for chat feed, catch photos, post detail, and home recent news.
+      allow read: if true;
+
+      // Allow authenticated owners to create posts matching exact schema and board rules.
+      allow create: if isAuthenticated() &&
+        request.resource.data.authorUid == request.auth.uid &&
+        isValidPost(request.resource.data, postId);
+
+      // Post editing is not supported in MVP 002.
+      allow update: if false;
+
+      // Allow only the original authenticated author to delete their post.
+      allow delete: if isAuthor();
+
+      // Comments nested under a post.
+      match /comments/{commentId} {
+        // Public read for post detail comment lists.
+        allow read: if true;
+
+        // Allow authenticated owners to create comments on an existing parent post.
+        allow create: if isAuthenticated() &&
+          request.resource.data.authorUid == request.auth.uid &&
+          isValidComment(request.resource.data, postId, commentId) &&
+          postExists(postId);
+
+        // Comment editing is not supported in MVP 002.
+        allow update: if false;
+
+        // Allow only the original authenticated author to delete their comment.
+        allow delete: if isAuthor();
+      }
+    }
+
+    // ===============================================================
+    // Default Deny-All Rule
+    // ===============================================================
+
+    // Deny all read and write access to any other collections or subcollections.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

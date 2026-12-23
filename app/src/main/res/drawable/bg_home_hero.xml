@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="360dp"
+    android:height="180dp"
+    android:viewportWidth="360"
+    android:viewportHeight="180">
+
+    <!-- Sky dawn gradient -->
+    <path android:pathData="M0,0 L360,0 L360,115 L0,115 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="180"
+                android:endY="115"
+                android:startX="180"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#1A355B" android:offset="0.0" />
+                <item android:color="#395A82" android:offset="0.52" />
+                <item android:color="#C6887D" android:offset="0.88" />
+                <item android:color="#F0BC92" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Distant islands silhouette -->
+    <path
+        android:fillColor="#274060"
+        android:pathData="M0,115 L0,104 Q32,90 66,99 Q98,108 138,113 L180,115 Z" />
+    <path
+        android:fillColor="#223855"
+        android:pathData="M210,115 Q255,103 292,98 Q330,92 360,101 L360,115 Z" />
+
+    <!-- Calm ocean surface -->
+    <path android:pathData="M0,115 L360,115 L360,180 L0,180 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="180"
+                android:endY="180"
+                android:startX="180"
+                android:startY="115"
+                android:type="linear">
+                <item android:color="#6D7D98" android:offset="0.0" />
+                <item android:color="#36577B" android:offset="0.45" />
+                <item android:color="#1E4165" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Sunrise reflection glow -->
+    <path
+        android:fillAlpha="0.32"
+        android:fillColor="#FAD2AE"
+        android:pathData="M140,115 L220,115 L204,180 L156,180 Z" />
+
+    <!-- Small fishing boat silhouette on right -->
+    <path
+        android:fillColor="#162940"
+        android:pathData="M276,120 L328,120 L322,127 L280,127 Z" />
+    <path
+        android:fillColor="#162940"
+        android:pathData="M294,111 L314,111 L316,120 L292,120 Z" />
+    <path
+        android:fillColor="#FFF1C1"
+        android:pathData="M298,113 L309,113 L309,117 L298,117 Z" />
+</vector>

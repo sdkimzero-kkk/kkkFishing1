@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App Brand & Hero -->
+    <string name="app_name">낚시인</string>
+    <string name="splash_loading_initial">낚시in을 준비하고 있어요…</string>
+    <string name="splash_loading_slow">물때와 조황 정보를 확인하고 있어요…</string>
+    <string name="splash_loading_timeout">연결이 지연되고 있어요. 다시 시도해 주세요.</string>
+    <string name="splash_retry_button">다시 시도</string>
+    <string name="home_brand_prefix">in</string>
+    <string name="home_brand_title">낚시인</string>
+    <string name="home_brand_slogan">낚시인이 함께 만드는 바다</string>
+    <string name="home_free_promo_banner">평생 무료 · 선사 홍보 무료</string>
+    <string name="home_user_greeting">%1$s님</string>
+    <string name="home_login_chip">로그인</string>
+    <string name="auth_welcome_snackbar">%1$s님 환영합니다!</string>
+    <string name="home_sos_button">SOS 3회</string>
+    <string name="home_sos_content_description">긴급 SOS 3회 연속 터치 버튼</string>
+
+    <!-- Quick Bar -->
+    <string name="quick_windy">Windy</string>
+    <string name="quick_marine_weather">해양기상</string>
+    <string name="quick_tide_info">물때 정보</string>
+
+    <!-- Fishing Menu Grid (12 items) -->
+    <string name="home_section_fishing_menu">낚시 메뉴</string>
+    <string name="menu_fishing_points">낚시 포인트</string>
+    <string name="menu_sea_cctv">바다 CCTV</string>
+    <string name="menu_weather_tide">날씨·물때</string>
+    <string name="menu_chat_room">수다방</string>
+    <string name="menu_catch_photos">조황 사진</string>
+    <string name="menu_breakwater_info">방파제 정보</string>
+    <string name="menu_boat_fishing">선상 낚시</string>
+    <string name="menu_paid_fishing">유료 낚시터</string>
+    <string name="menu_youtube_promo">유튜브 홍보</string>
+    <string name="menu_eco_cleanup">환경정화</string>
+    <string name="menu_my_log">나의 조행기</string>
+    <string name="menu_fishing_safety">낚시 안전</string>
+
+    <!-- Recent Catches & Footer -->
+    <string name="home_section_recent_news">최근 조황·소식</string>
+    <string name="home_recent_empty">아직 등록된 글이 없습니다.</string>
+    <string name="home_go_chat_button">수다방 바로가기</string>
+    <string name="home_footer_credit">낚시인 V1.0 · 낚시인이 함께 만드는 바다</string>
+    <string name="home_footer_free">평생 무료 · 선사 홍보 무료</string>
+    <string name="home_footer_disclaimer">실시간 API 및 자동 구조신고 미지원</string>
+
+    <!-- Bottom Navigation Tabs -->
+    <string name="tab_home">홈</string>
+    <string name="tab_map">지도</string>
+    <string name="tab_chat">수다방</string>
+    <string name="tab_favorites">즐겨찾기</string>
+    <string name="tab_profile">내 정보</string>
+
+    <!-- Coming Soon Screen -->
+    <string name="coming_soon_title_default">준비 중</string>
+    <string name="coming_soon_badge">업데이트 예정</string>
+    <string name="coming_soon_message">%1$s 기능은 현재 준비 중입니다.\n순차 업데이트로 곧 만나보실 수 있습니다.</string>
+    <string name="coming_soon_back_home">홈으로 돌아가기</string>
+    <string name="nav_back">뒤로가기</string>
+
+    <!-- SOS Tap Hints & Emergency Guide Dialog -->
+    <string name="sos_tap_remaining">긴급구조 안내 실행까지 %1$d회 더 누르세요.</string>
+    <string name="sos_dialog_title">긴급구조 안내</string>
+    <string name="sos_dialog_warning">이 앱은 구조기관에 자동 신고하지 않습니다. 실제 위급 상황에서는 해로드에서 직접 구조요청하거나 122·119에 전화하세요. 허위 신고를 하지 마세요.</string>
+    <string name="sos_gps_idle">현재 좌표 미확인</string>
+    <string name="sos_gps_loading">GPS 좌표를 확인하고 있습니다…</string>
+    <string name="sos_gps_coordinates">현재 좌표: 위도 %1$.6f, 경도 %2$.6f</string>
+    <string name="sos_gps_permission_denied">위치 권한이 거부되어 좌표를 확인할 수 없습니다. 설정에서 위치 권한을 허용해 주세요.</string>
+    <string name="sos_gps_unavailable">GPS가 꺼져 있거나 현재 좌표를 가져올 수 없습니다. 위치 서비스를 확인해 주세요.</string>
+    <string name="sos_action_check_gps">내 GPS 좌표 확인</string>
+    <string name="sos_action_open_hearod">해로드 열기 (미설치 시 스토어)</string>
+    <string name="sos_action_call_122">해양경찰 122 전화 연결</string>
+    <string name="sos_action_call_119">소방 119 전화 연결</string>
+    <string name="sos_action_cancel">취소</string>
+    <string name="sos_fallback_no_telephony">전화 기능이 없는 기기입니다. 다른 전화기로 %1$s에 직접 신고해 주세요.</string>
+    <string name="sos_fallback_store_failed">해로드 앱과 스토어를 열 수 없습니다. 플레이스토어에서 해로드를 검색해 주세요.</string>
+
+    <!-- Auth & Profile -->
+    <string name="profile_title">내 정보</string>
+    <string name="profile_guest_title">낚시인에 오신 것을 환영합니다</string>
+    <string name="profile_guest_subtitle">로그인하시면 조황 기록, 수다방 글쓰기, 즐겨찾기 동기화 등 커뮤니티 기능을 이용하실 수 있습니다.</string>
+    <string name="profile_login_button">이메일로 로그인</string>
+    <string name="profile_signup_button">회원가입</string>
+    <string name="profile_google_button">Google로 계속하기</string>
+    <string name="profile_provider_email">이메일 계정</string>
+    <string name="profile_provider_google">Google 계정</string>
+    <string name="profile_signed_in_badge">로그인됨</string>
+    <string name="profile_signed_in_greeting">%1$s님, 반갑습니다!</string>
+    <string name="profile_nickname_label">닉네임</string>
+    <string name="profile_email_label">이메일</string>
+    <string name="profile_provider_label">로그인 방식</string>
+    <string name="profile_logout_button">로그아웃</string>
+    <string name="profile_logout_confirm_title">로그아웃</string>
+    <string name="profile_logout_confirm_message">정말 로그아웃하시겠습니까?</string>
+    <string name="common_confirm">확인</string>
+    <string name="common_cancel">취소</string>
+
+    <string name="login_title">로그인</string>
+    <string name="login_email_label">이메일</string>
+    <string name="login_password_label">비밀번호</string>
+    <string name="login_keep_logged_in">로그인 유지</string>
+    <string name="login_save_email">아이디 저장</string>
+    <string name="login_submit_button">로그인</string>
+    <string name="login_forgot_password">비밀번호를 잊으셨나요?</string>
+    <string name="login_go_signup">아직 회원이 아니신가요? 회원가입</string>
+    <string name="login_or_divider">또는</string>
+    <string name="reset_password_title">비밀번호 재설정</string>
+    <string name="reset_password_message">가입하신 이메일 주소를 입력하시면 비밀번호 재설정 링크를 보내드립니다.</string>
+    <string name="reset_password_send">재설정 메일 보내기</string>
+    <string name="reset_password_sent">비밀번호 재설정 메일을 발송했습니다. 메일함을 확인해 주세요.</string>
+
+    <string name="signup_title">회원가입</string>
+    <string name="signup_nickname_label">닉네임 (2~15자)</string>
+    <string name="signup_email_label">이메일</string>
+    <string name="signup_password_label">비밀번호 (6자 이상)</string>
+    <string name="signup_password_confirm_label">비밀번호 확인</string>
+    <string name="signup_submit_button">가입하기</string>
+    <string name="signup_go_login">이미 계정이 있으신가요? 로그인</string>
+
+    <!-- Validation & Auth Errors -->
+    <string name="error_nickname_invalid">닉네임은 앞뒤 공백을 제외하고 2자 이상 15자 이하로 입력해 주세요.</string>
+    <string name="error_email_invalid">올바른 이메일 주소를 입력해 주세요.</string>
+    <string name="error_password_too_short">비밀번호는 6자 이상 입력해 주세요.</string>
+    <string name="error_password_mismatch">비밀번호와 비밀번호 확인이 일치하지 않습니다.</string>
+    <string name="error_auth_invalid_credentials">이메일 또는 비밀번호가 올바르지 않습니다.</string>
+    <string name="error_auth_email_in_use">이미 가입된 이메일 주소입니다.</string>
+    <string name="error_auth_network">네트워크 연결을 확인한 뒤 다시 시도해 주세요.</string>
+    <string name="error_auth_firebase_not_configured">Firebase 설정(app/google-services.json)이 아직 완료되지 않았습니다.</string>
+    <string name="error_auth_google_missing_client_id">Google 로그인 설정(Web Client ID)이 필요합니다. Firebase 콘솔에서 Google 로그인을 활성화해 주세요.</string>
+    <string name="error_auth_google_no_account">기기에 등록된 Google 계정이 없습니다. 설정에서 Google 계정을 추가해 주세요.</string>
+    <string name="error_auth_google_failed">Google 로그인 중 오류가 발생했습니다. 다시 시도해 주세요.</string>
+    <string name="error_auth_unknown">요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.</string>
+
+    <!-- 002 Community: Monthly Event, Categories, Regions, Species -->
+    <string name="community_event_badge">월간 이벤트</string>
+    <string name="community_event_banner_title">매달 좋은 포인트 · 환경정화 참여자 상품 증정!</string>
+    <string name="community_event_banner_body">좋은 방파제·갯바위 포인트를 공유하거나 쓰레기를 치운 인증 글을 올려주신 분께 한 달에 한 번 소정의 상품을 드립니다.</string>
+
+    <string name="community_filter_all">전체</string>
+    <string name="category_catch_share">조황 공유</string>
+    <string name="category_point_share">포인트 공유</string>
+    <string name="category_eco_cleanup">환경정화</string>
+    <string name="category_free_talk">자유 수다</string>
+    <string name="category_catch_photo">조황 사진</string>
+
+    <string name="region_east">동해</string>
+    <string name="region_west">서해</string>
+    <string name="region_south">남해</string>
+    <string name="region_jeju">제주</string>
+    <string name="region_other">기타</string>
+
+    <string name="species_black_porgy">감성돔</string>
+    <string name="species_rockfish">우럭</string>
+    <string name="species_flounder">광어</string>
+    <string name="species_mackerel">고등어</string>
+    <string name="species_jacopever">볼락</string>
+    <string name="species_sea_bass">농어</string>
+    <string name="species_webfoot_octopus">쭈꾸미</string>
+    <string name="species_cuttlefish">갑오징어</string>
+    <string name="species_other">기타</string>
+
+    <!-- Community Feeds & Screens -->
+    <string name="chat_feed_title">수다방</string>
+    <string name="chat_feed_empty">해당 카테고리에 등록된 글이 아직 없습니다.\n첫 번째 조황이나 포인트를 공유해 보세요!</string>
+    <string name="chat_write_fab">글쓰기</string>
+
+    <string name="catch_feed_title">조황 사진</string>
+    <string name="catch_feed_subtitle">누구나 올릴 수 있어요 · 대략적 장소 공개 필수</string>
+    <string name="catch_feed_empty">등록된 조황 사진이 아직 없습니다.\n오늘의 첫 조황을 사진으로 남겨보세요!</string>
+    <string name="catch_write_fab">조황 올리기</string>
+
+    <string name="my_log_title">나의 조행기</string>
+    <string name="my_log_empty">아직 작성하신 글이나 조황 사진이 없습니다.\n수다방이나 조황 사진에 첫 기록을 남겨보세요!</string>
+    <string name="my_log_guest_title">로그인이 필요한 메뉴입니다</string>
+    <string name="my_log_guest_body">로그인하시면 내가 작성한 수다방 글과 조황 사진을 한곳에서 모아 보실 수 있습니다.</string>
+    <string name="my_log_go_login">로그인하러 가기</string>
+
+    <!-- Composer -->
+    <string name="composer_chat_title">수다방 글쓰기</string>
+    <string name="composer_catch_title">조황 사진 올리기</string>
+    <string name="composer_category_label">카테고리</string>
+    <string name="composer_photos_label">사진 첨부 (최대 3장)</string>
+    <string name="composer_photos_required_label">조황 사진 (필수 · 최대 3장)</string>
+    <string name="composer_add_photos">사진 선택</string>
+    <string name="composer_remove_photo">사진 제거</string>
+    <string name="composer_exif_auto_filled">사진 위치정보로 대략적 지역을 자동 입력했습니다. 필요하면 수정해 주세요. (정밀 좌표는 공개되지 않습니다)</string>
+    <string name="composer_exif_not_found">사진에 위치정보가 없습니다. 권역과 대략적 장소명을 직접 입력해 주세요.</string>
+    <string name="composer_region_label">해역 권역</string>
+    <string name="composer_region_required_label">해역 권역 (필수)</string>
+    <string name="composer_location_label">대략적 장소 (선택 · 예: 태안 안면도 방파제)</string>
+    <string name="composer_location_required_label">대략적 장소 공개 (필수 · 2~30자)</string>
+    <string name="composer_species_label">방파제 어종 태그 (선택 · 최대 5개)</string>
+    <string name="composer_title_label">제목 (2~60자)</string>
+    <string name="composer_title_optional_label">한 줄 제목 (선택 · 최대 60자)</string>
+    <string name="composer_content_label">내용 (5~1,000자)</string>
+    <string name="composer_memo_optional_label">조황 메모 (선택 · 채비·물때·미끼 등)</string>
+    <string name="composer_submit_button">등록하기</string>
+    <string name="composer_uploading">사진 압축 및 등록 중…</string>
+    <string name="composer_posted_snackbar">등록이 완료되었습니다!</string>
+
+    <!-- Post Detail & Comments -->
+    <string name="post_detail_title">게시글 상세</string>
+    <string name="post_detail_not_found">삭제되었거나 찾을 수 없는 게시글입니다.</string>
+    <string name="post_detail_comments_header">댓글 %1$d</string>
+    <string name="post_detail_comments_empty">아직 댓글이 없습니다. 첫 댓글을 남겨보세요!</string>
+    <string name="post_detail_comment_hint">댓글을 입력하세요 (최대 300자)</string>
+    <string name="post_detail_comment_send">등록</string>
+    <string name="post_detail_delete">삭제</string>
+    <string name="post_delete_confirm_title">게시글 삭제</string>
+    <string name="post_delete_confirm_message">이 게시글을 삭제하시겠습니까? 첨부된 사진도 함께 삭제됩니다.</string>
+    <string name="comment_delete_confirm_title">댓글 삭제</string>
+    <string name="comment_delete_confirm_message">이 댓글을 삭제하시겠습니까?</string>
+
+    <!-- Login Required Prompt -->
+    <string name="community_login_required_title">로그인이 필요합니다</string>
+    <string name="community_login_required_message">글쓰기, 조황 사진 올리기, 댓글 작성은 로그인 후 이용하실 수 있습니다.</string>
+    <string name="community_login_required_confirm">로그인하기</string>
+    <string name="community_refresh">새로고침</string>
+
+    <!-- 002 Validation & Errors -->
+    <string name="error_post_title_invalid">제목은 공백을 제외하고 2자 이상 60자 이하로 입력해 주세요.</string>
+    <string name="error_post_content_invalid">본문은 공백을 제외하고 5자 이상 1,000자 이하로 입력해 주세요.</string>
+    <string name="error_post_title_too_long">제목은 60자 이하로 입력해 주세요.</string>
+    <string name="error_post_content_too_long">내용은 1,000자 이하로 입력해 주세요.</string>
+    <string name="error_catch_photo_required">조황 사진은 최소 1장 이상 첨부해 주세요.</string>
+    <string name="error_catch_photo_limit">사진은 최대 3장까지 첨부할 수 있습니다.</string>
+    <string name="error_catch_region_required">조황 사진은 해역 권역을 선택해 주세요.</string>
+    <string name="error_catch_location_required">조황 사진은 대략적 장소명을 2~30자로 입력해 주세요. (예: 태안 안면도 방파제)</string>
+    <string name="error_location_too_long">장소명은 30자 이하로 입력해 주세요.</string>
+    <string name="error_species_limit">어종 태그는 최대 5개까지 선택할 수 있습니다.</string>
+    <string name="error_comment_invalid">댓글은 공백을 제외하고 1자 이상 300자 이하로 입력해 주세요.</string>
+    <string name="error_community_storage_failed">사진 업로드에 실패했습니다. Firebase Storage 활성화 및 네트워크 상태를 확인해 주세요.</string>
+    <string name="error_community_permission">권한이 없거나 Firebase 보안 규칙 설정을 확인해 주세요.</string>
+    <string name="error_community_network">네트워크 연결을 확인한 뒤 다시 시도해 주세요.</string>
+    <string name="error_community_unknown">요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.</string>
+</resources>
