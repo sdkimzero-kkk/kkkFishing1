@@ -24,10 +24,17 @@ object AppRoute {
     const val SIGN_UP = "auth/signup"
     const val CATCH_PHOTOS = "catch_photos"
     const val MY_LOG = "my_log"
+    const val FISHING_POINTS = "spots/fishing_points"
+    const val BREAKWATER_INFO = "spots/breakwater_info"
+    const val BOAT_FISHING = "spots/boat_fishing"
+    const val SPOT_DETAIL_PATTERN = "spots/detail/{spotId}"
+    const val PAID_FISHING = "paid_fishing"
+    const val YOUTUBE_PROMO = "youtube_promo"
     const val POST_DETAIL_PATTERN = "post/detail/{postId}"
     const val POST_COMPOSE_PATTERN = "post/compose/{boardType}?category={category}"
     const val COMING_SOON_PATTERN = "coming_soon/{menuId}"
 
+    fun spotDetail(spotId: String): String = "spots/detail/$spotId"
     fun postDetail(postId: String): String = "post/detail/$postId"
     fun postCompose(boardType: String, category: String = ""): String =
         "post/compose/$boardType?category=$category"

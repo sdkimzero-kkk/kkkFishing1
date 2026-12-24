@@ -47,6 +47,30 @@ rules_version = '2';
 //   - content: string (required, raw <= 400 chars, trimmed 1..300 chars) - Comment body
 //   - createdAt: timestamp (required, immutable, must equal request.time on create) - Creation timestamp
 //
+// Collection: paid_catches
+// Document ID: {reportId} (1..64 chars, must match data.reportId)
+// Fields (all required; exact schema enforced on create; immutable, updates denied):
+//   - reportId: string (required, 1..64 chars, must equal {reportId}) - Unique report ID
+//   - authorUid: string (required, 1..128 chars, must equal request.auth.uid) - Report author UID
+//   - authorNickname: string (required, raw 2..30 chars, trimmed 2..15 chars) - Denormalized display nickname
+//   - parkName: string (required, raw <= 80 chars, trimmed 2..40 chars) - Paid fishing park name
+//   - seaRegion: string (required, enum: 'east' | 'west' | 'south' | 'jeju' | 'other') - Coarse sea region
+//   - fishSpecies: list<string> (required, 0..5 items, subset of 9 allowed species keys) - Fish species tags
+//   - summary: string (required, raw <= 1000 chars, trimmed 5..500 chars) - Catch report summary
+//   - contactInfo: string (required, raw <= 80 chars, trimmed 0..50 chars; may be '') - Optional contact info
+//   - createdAt: timestamp (required, immutable, must equal request.time on create) - Creation timestamp
+//
+// Collection: youtube_promos
+// Document ID: {promoId} (1..64 chars, must match data.promoId)
+// Fields (all required; exact schema enforced on create; immutable, updates denied):
+//   - promoId: string (required, 1..64 chars, must equal {promoId}) - Unique promo ID
+//   - authorUid: string (required, 1..128 chars, must equal request.auth.uid) - Promo author UID
+//   - authorNickname: string (required, raw 2..30 chars, trimmed 2..15 chars) - Denormalized display nickname
+//   - youtubeUrl: string (required, 10..500 chars, https://(www.|m.)?(youtube.com|youtu.be)/...) - YouTube link
+//   - videoId: string (required, 0..32 chars, '' for channel links or ^[A-Za-z0-9_-]{6,20}$) - Video ID
+//   - thumbnailUrl: string (required, '' when videoId == '', else https://img.youtube.com/vi/{videoId}/(hqdefault|mqdefault|sddefault|maxresdefault).jpg)
+//   - createdAt: timestamp (required, immutable, must equal request.time on create) - Creation timestamp
+//
 // Access & Privacy Assumptions:
 //   - users/{userId} contains PII (email) and MUST NEVER be publicly readable
 //     or readable/listable by other authenticated users.
@@ -57,6 +81,10 @@ rules_version = '2';
 //     and home recent news) and MUST NOT contain PII or precise GPS coordinates.
 //   - Post and comment creation require authentication and strict author ownership;
 //     updates are disabled in MVP 002; deletion is restricted to the original author.
+//   - paid_catches/{reportId} and youtube_promos/{promoId} are intentionally
+//     publicly readable (explicit Feature 003 requirement for guest/signed-in
+//     views), require authenticated author-owned creation with exact schema,
+//     disallow updates, and restrict deletion to the original author.
 //   - All other collections and subcollections are denied by default.
 //
 // ===============================================================
@@ -244,6 +272,33 @@ service cloud.firestore {
         (paths.size() < 3 || isValidPostImagePath(paths[2], authorUid, postId));
     }
 
+    // Validate YouTube URL format and DoS length bound (10..500 chars).
+    function isValidYoutubeUrl(url) {
+      return url is string &&
+        url.size() >= 10 &&
+        url.size() <= 500 &&
+        url.matches('^https://(www\\.|m\\.)?(youtube\\.com|youtu\\.be)/.*');
+    }
+
+    // Validate YouTube videoId: empty string for channel links, or 6..20 URL-safe chars.
+    function isValidYoutubeVideoId(videoId) {
+      return videoId is string &&
+        videoId.size() <= 32 &&
+        (videoId == '' || videoId.matches('^[A-Za-z0-9_-]{6,20}$'));
+    }
+
+    // Validate YouTube thumbnailUrl consistency with videoId and strict host/path regex.
+    function isValidYoutubeThumbnailUrl(videoId, thumbnailUrl) {
+      return thumbnailUrl is string &&
+        (
+          (videoId == '' && thumbnailUrl == '') ||
+          (videoId != '' &&
+            thumbnailUrl.size() >= 10 &&
+            thumbnailUrl.size() <= 500 &&
+            thumbnailUrl.matches('^https://img\\.youtube\\.com/vi/' + videoId + '/(hqdefault|mqdefault|sddefault|maxresdefault)\\.jpg$'))
+        );
+    }
+
     // ===============================================================
     // Domain Validators
     // ===============================================================
@@ -345,6 +400,59 @@ service cloud.firestore {
         data.createdAt == request.time;
     }
 
+    function paidCatchAllowedFields() {
+      return [
+        'reportId',
+        'authorUid',
+        'authorNickname',
+        'parkName',
+        'seaRegion',
+        'fishSpecies',
+        'summary',
+        'contactInfo',
+        'createdAt'
+      ];
+    }
+
+    function isValidPaidCatch(data, reportId) {
+      return hasExactFields(paidCatchAllowedFields()) &&
+        isValidDocId(data.reportId, reportId) &&
+        isValidAuthorUid(data.authorUid) &&
+        isValidNickname(data.authorNickname) &&
+        isValidTrimmedString(data.parkName, 2, 40, 80) &&
+        data.seaRegion is string &&
+        data.seaRegion in ['east', 'west', 'south', 'jeju', 'other'] &&
+        isValidFishSpecies(data.fishSpecies) &&
+        isValidTrimmedString(data.summary, 5, 500, 1000) &&
+        isValidTrimmedString(data.contactInfo, 0, 50, 80) &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    function youtubePromoAllowedFields() {
+      return [
+        'promoId',
+        'authorUid',
+        'authorNickname',
+        'youtubeUrl',
+        'videoId',
+        'thumbnailUrl',
+        'createdAt'
+      ];
+    }
+
+    function isValidYoutubePromo(data, promoId) {
+      return hasExactFields(youtubePromoAllowedFields()) &&
+        isValidDocId(data.promoId, promoId) &&
+        isValidAuthorUid(data.authorUid) &&
+        isValidNickname(data.authorNickname) &&
+        isValidYoutubeUrl(data.youtubeUrl) &&
+        isValidYoutubeVideoId(data.videoId) &&
+        isValidYoutubeThumbnailUrl(data.videoId, data.thumbnailUrl) &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -410,6 +518,40 @@ service cloud.firestore {
         // Allow only the original authenticated author to delete their comment.
         allow delete: if isAuthor();
       }
+    }
+
+    // Paid fishing park catch reports (publicly readable; Feature 003-spots-and-promo).
+    match /paid_catches/{reportId} {
+      // Guest and signed-in users can view paid fishing park catch reports.
+      allow read: if true;
+
+      // Allow authenticated authors to create immutable catch reports with exact schema.
+      allow create: if isAuthenticated() &&
+        request.resource.data.authorUid == request.auth.uid &&
+        isValidPaidCatch(request.resource.data, reportId);
+
+      // Catch reports are immutable after creation.
+      allow update: if false;
+
+      // Allow only the original authenticated author to delete their catch report.
+      allow delete: if isAuthor();
+    }
+
+    // YouTube promo thumbnails (publicly readable; Feature 003-spots-and-promo).
+    match /youtube_promos/{promoId} {
+      // Guest and signed-in users can view YouTube promo thumbnails.
+      allow read: if true;
+
+      // Allow authenticated authors to create immutable promo entries with exact schema.
+      allow create: if isAuthenticated() &&
+        request.resource.data.authorUid == request.auth.uid &&
+        isValidYoutubePromo(request.resource.data, promoId);
+
+      // Promo entries are immutable after creation.
+      allow update: if false;
+
+      // Allow only the original authenticated author to delete their promo entry.
+      allow delete: if isAuthor();
     }
 
     // ===============================================================

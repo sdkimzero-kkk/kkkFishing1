@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Naksiin VWorld Map</title>
+  <link rel="stylesheet" href="./leaflet/leaflet.css" />
+  <style>
+    html, body, #map {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #e6f0f5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .popup-title {
+      font-weight: 700;
+      font-size: 13px;
+      color: #162430;
+      margin-bottom: 3px;
+    }
+    .popup-meta {
+      font-size: 11px;
+      color: #5a6872;
+      margin-bottom: 6px;
+    }
+    .popup-btn {
+      display: inline-block;
+      background: #1e5372;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="map-error" style="display:none;position:fixed;inset:8px;z-index:9999;background:rgba(255,255,255,0.95);color:#b5252d;padding:12px;border-radius:8px;font-size:12px;"></div>
+  <script src="./leaflet/leaflet.js"></script>
+  <script>
+    let map = null;
+    let baseLayer = null;
+    let satelliteLayer = null;
+    let hybridLayer = null;
+    let markersLayer = null;
+    let restroomsLayer = null;
+    let userLayer = null;
+    let selectedPinLayer = null;
+    let currentKey = "";
+    let currentMode = "base";
+    let lastSpotsSignature = "";
+    let lastFocusToken = -1;
+    let lastSpotFocusToken = -1;
+    let spotMarkersById = {};
+
+    function escapeHtml(text) {
+      return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function ensureMap(apiKey) {
+      if (map && currentKey === apiKey) return;
+      currentKey = apiKey;
+
+      if (!map) {
+        map = L.map("map", {
+          center: [36.35, 127.85],
+          zoom: 7,
+          minZoom: 6,
+          maxZoom: 19,
+          preferCanvas: true,
+          zoomControl: true,
+          attributionControl: false
+        });
+        restroomsLayer = L.layerGroup().addTo(map);
+        markersLayer = L.layerGroup().addTo(map);
+        userLayer = L.layerGroup().addTo(map);
+        selectedPinLayer = L.layerGroup().addTo(map);
+        window.addEventListener("resize", function () {
+          if (map) map.invalidateSize();
+        });
+      }
+
+      if (baseLayer) map.removeLayer(baseLayer);
+      if (satelliteLayer) map.removeLayer(satelliteLayer);
+      if (hybridLayer) map.removeLayer(hybridLayer);
+
+      const safeKey = encodeURIComponent(apiKey);
+      let tileErrorCount = 0;
+      let tileLoadedCount = 0;
+      function onTileLoad() {
+        tileLoadedCount += 1;
+        const el = document.getElementById("map-error");
+        if (el) el.style.display = "none";
+      }
+      function onTileErr(e) {
+        tileErrorCount += 1;
+        console.warn("VWorld tile error:", e && e.tile ? e.tile.src : e);
+        if (tileLoadedCount === 0 && tileErrorCount >= 6) {
+          const el = document.getElementById("map-error");
+          if (el) {
+            el.style.display = "block";
+            el.textContent = "지도 타일을 불러오지 못했습니다. 네트워크 연결 또는 현재 지도 영역(대한민국 외 지역)을 확인해 주세요.";
+          }
+        }
+      }
+      baseLayer = L.tileLayer(
+        "https://api.vworld.kr/req/wmts/1.0.0/" + safeKey + "/Base/{z}/{y}/{x}.png",
+        { maxZoom: 19, attribution: "&copy; VWorld" }
+      );
+      baseLayer.on("tileload", onTileLoad);
+      baseLayer.on("tileerror", onTileErr);
+      satelliteLayer = L.tileLayer(
+        "https://api.vworld.kr/req/wmts/1.0.0/" + safeKey + "/Satellite/{z}/{y}/{x}.jpeg",
+        { maxZoom: 19, attribution: "&copy; VWorld" }
+      );
+      satelliteLayer.on("tileload", onTileLoad);
+      satelliteLayer.on("tileerror", onTileErr);
+      hybridLayer = L.tileLayer(
+        "https://api.vworld.kr/req/wmts/1.0.0/" + safeKey + "/Hybrid/{z}/{y}/{x}.png",
+        { maxZoom: 19, opacity: 1.0 }
+      );
+
+      setLayerMode(currentMode);
+      setTimeout(function () { if (map) map.invalidateSize(); }, 250);
+    }
+
+    function setLayerMode(mode) {
+      currentMode = mode === "satellite" ? "satellite" : "base";
+      if (!map || !baseLayer) return;
+
+      if (currentMode === "satellite") {
+        if (map.hasLayer(baseLayer)) map.removeLayer(baseLayer);
+        if (!map.hasLayer(satelliteLayer)) satelliteLayer.addTo(map);
+        if (!map.hasLayer(hybridLayer)) hybridLayer.addTo(map);
+      } else {
+        if (map.hasLayer(satelliteLayer)) map.removeLayer(satelliteLayer);
+        if (map.hasLayer(hybridLayer)) map.removeLayer(hybridLayer);
+        if (!map.hasLayer(baseLayer)) baseLayer.addTo(map);
+      }
+    }
+
+    function renderSpots(spots, restrooms) {
+      if (!map || !markersLayer) return;
+      const sig = (spots ? spots.length : 0) + ":" + (restrooms ? restrooms.length : 0) + ":" + (spots && spots[0] ? spots[0].id : "");
+      if (sig === lastSpotsSignature) return;
+      lastSpotsSignature = sig;
+
+      markersLayer.clearLayers();
+      restroomsLayer.clearLayers();
+      spotMarkersById = {};
+
+      (restrooms || []).forEach(function (rr) {
+        if (typeof rr.lat !== "number" || typeof rr.lng !== "number") return;
+        const rrMarker = L.circleMarker([rr.lat, rr.lng], {
+          radius: 4,
+          fillColor: "#16a34a",
+          color: "#ffffff",
+          weight: 1,
+          opacity: 0.9,
+          fillOpacity: 0.85
+        });
+        rrMarker.bindPopup(
+          '<div class="popup-title">🚻 ' + escapeHtml(rr.name) + '</div>' +
+          '<div class="popup-meta">' + escapeHtml(rr.addr || "") + '</div>'
+        );
+        rrMarker.addTo(restroomsLayer);
+      });
+
+      const bounds = [];
+      (spots || []).forEach(function (spot) {
+        if (typeof spot.lat !== "number" || typeof spot.lng !== "number") return;
+        bounds.push([spot.lat, spot.lng]);
+
+        let color = "#1e5372";
+        if (spot.isNationalPark) color = "#0a7b79";
+        else if (spot.isFreshwater) color = "#b47a1e";
+
+        const marker = L.circleMarker([spot.lat, spot.lng], {
+          radius: 6,
+          fillColor: color,
+          color: "#ffffff",
+          weight: 1.5,
+          opacity: 1,
+          fillOpacity: 0.9
+        });
+
+        const safeId = escapeHtml(spot.id);
+        const safeName = escapeHtml(spot.name);
+        const safeMeta = escapeHtml(spot.meta || "");
+        marker.bindPopup(function () {
+          return (
+            '<div class="popup-title">' + safeName + '</div>' +
+            '<div class="popup-meta">' + safeMeta + '</div>' +
+            '<button class="popup-btn" onclick="openSpotDetail(\'' + safeId + '\')">상세 보기</button>'
+          );
+        });
+        marker.on("click", function () {
+          openSpotDetail(safeId);
+        });
+        marker.addTo(markersLayer);
+        spotMarkersById[spot.id] = marker;
+      });
+
+      if (bounds.length === 1) {
+        map.setView(bounds[0], 13);
+      } else if (bounds.length > 1) {
+        map.fitBounds(bounds, { padding: [24, 24], maxZoom: 12 });
+      }
+    }
+
+    function renderUserLocation(userLoc, focusToken) {
+      if (!map || !userLayer) return;
+      userLayer.clearLayers();
+      if (!userLoc || typeof userLoc.lat !== "number" || typeof userLoc.lng !== "number") return;
+
+      L.circleMarker([userLoc.lat, userLoc.lng], {
+        radius: 14,
+        fillColor: "#2563eb",
+        color: "#2563eb",
+        weight: 1,
+        opacity: 0.35,
+        fillOpacity: 0.16
+      }).addTo(userLayer);
+
+      L.circleMarker([userLoc.lat, userLoc.lng], {
+        radius: 6,
+        fillColor: "#2563eb",
+        color: "#ffffff",
+        weight: 2,
+        opacity: 1,
+        fillOpacity: 1
+      }).bindPopup('<div class="popup-title">내 위치</div>').addTo(userLayer);
+
+      const isInsideKorea =
+        userLoc.lat >= 32.0 && userLoc.lat <= 39.5 &&
+        userLoc.lng >= 124.0 && userLoc.lng <= 132.5;
+      if (!isInsideKorea) return;
+
+      if (focusToken !== lastFocusToken) {
+        lastFocusToken = focusToken;
+        map.setView([userLoc.lat, userLoc.lng], 14, { animate: true });
+      }
+    }
+
+    function renderFocusedSpot(focusedSpot, spotFocusToken) {
+      if (!map || !selectedPinLayer) return;
+      if (!focusedSpot || typeof focusedSpot.lat !== "number" || typeof focusedSpot.lng !== "number") {
+        selectedPinLayer.clearLayers();
+        return;
+      }
+      if (spotFocusToken === lastSpotFocusToken) return;
+      lastSpotFocusToken = spotFocusToken;
+
+      selectedPinLayer.clearLayers();
+      const pinIcon = L.divIcon({
+        className: "",
+        html: '<div style="width:24px;height:24px;border-radius:50% 50% 50% 0;background:#c8282b;border:3px solid #ffffff;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div>',
+        iconSize: [24, 24],
+        iconAnchor: [12, 24],
+        popupAnchor: [0, -24]
+      });
+      const pin = L.marker([focusedSpot.lat, focusedSpot.lng], {
+        icon: pinIcon,
+        zIndexOffset: 1000
+      }).addTo(selectedPinLayer);
+
+      const label = escapeHtml(focusedSpot.name || "");
+      if (label) {
+        pin.bindPopup('<div class="popup-title">' + label + '</div>');
+      }
+
+      map.setView([focusedSpot.lat, focusedSpot.lng], 14, { animate: false });
+      map.invalidateSize();
+      if (label) {
+        pin.openPopup();
+      }
+    }
+
+    function openSpotDetail(spotId) {
+      if (window.NaksiinMapBridge && typeof window.NaksiinMapBridge.onSpotClick === "function") {
+        window.NaksiinMapBridge.onSpotClick(spotId);
+      }
+    }
+
+    window.updateNaksiinMap = function (apiKey, mode, spots, restrooms, userLoc, focusToken, focusedSpot, spotFocusToken) {
+      try {
+        ensureMap(apiKey);
+        setLayerMode(mode);
+        renderSpots(spots, restrooms);
+        renderUserLocation(userLoc, typeof focusToken === "number" ? focusToken : 0);
+        renderFocusedSpot(focusedSpot, typeof spotFocusToken === "number" ? spotFocusToken : 0);
+      } catch (err) {
+        const el = document.getElementById("map-error");
+        if (el) {
+          el.style.display = "block";
+          el.textContent = "지도 오류: " + (err && err.message ? err.message : String(err));
+        }
+        console.error("VWorld map error:", err);
+      }
+    };
+  </script>
+</body>
+</html>

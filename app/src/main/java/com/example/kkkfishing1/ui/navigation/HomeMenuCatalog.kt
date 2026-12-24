@@ -78,7 +78,8 @@ object HomeMenuCatalog {
             id = HomeMenuId.FISHING_POINTS,
             titleResId = R.string.menu_fishing_points,
             icon = Icons.Outlined.LocationOn,
-            category = MenuCategory.FISHING_GRID
+            category = MenuCategory.FISHING_GRID,
+            isImplemented = true
         ),
         HomeMenuItem(
             id = HomeMenuId.SEA_CCTV,
@@ -110,25 +111,29 @@ object HomeMenuCatalog {
             id = HomeMenuId.BREAKWATER_INFO,
             titleResId = R.string.menu_breakwater_info,
             icon = Icons.Outlined.Anchor,
-            category = MenuCategory.FISHING_GRID
+            category = MenuCategory.FISHING_GRID,
+            isImplemented = true
         ),
         HomeMenuItem(
             id = HomeMenuId.BOAT_FISHING,
             titleResId = R.string.menu_boat_fishing,
             icon = Icons.Outlined.DirectionsBoat,
-            category = MenuCategory.FISHING_GRID
+            category = MenuCategory.FISHING_GRID,
+            isImplemented = true
         ),
         HomeMenuItem(
             id = HomeMenuId.PAID_FISHING,
             titleResId = R.string.menu_paid_fishing,
             icon = Icons.Outlined.Phishing,
-            category = MenuCategory.FISHING_GRID
+            category = MenuCategory.FISHING_GRID,
+            isImplemented = true
         ),
         HomeMenuItem(
             id = HomeMenuId.YOUTUBE_PROMO,
             titleResId = R.string.menu_youtube_promo,
             icon = Icons.Outlined.PlayCircleOutline,
-            category = MenuCategory.FISHING_GRID
+            category = MenuCategory.FISHING_GRID,
+            isImplemented = true
         ),
         HomeMenuItem(
             id = HomeMenuId.ECO_CLEANUP,

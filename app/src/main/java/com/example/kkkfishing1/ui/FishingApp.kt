@@ -46,8 +46,18 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.kkkfishing1.R
+import com.example.kkkfishing1.data.local.PublicSpotLoader
+import com.example.kkkfishing1.data.local.SpotCatalog
 import com.example.kkkfishing1.data.model.BoardType
 import com.example.kkkfishing1.data.model.PostCategory
+import com.example.kkkfishing1.data.model.SpotType
+import com.example.kkkfishing1.ui.spots.FavoritesScreen
+import com.example.kkkfishing1.ui.spots.MapHubScreen
+import com.example.kkkfishing1.ui.spots.PaidFishingScreen
+import com.example.kkkfishing1.ui.spots.SpotDetailScreen
+import com.example.kkkfishing1.ui.spots.SpotsListScreen
+import com.example.kkkfishing1.ui.spots.SpotsPromoViewModel
+import com.example.kkkfishing1.ui.spots.YoutubePromoScreen
 import com.example.kkkfishing1.di.AppContainer
 import com.example.kkkfishing1.domain.SplashPolicy
 import com.example.kkkfishing1.domain.SplashStage
@@ -102,12 +112,21 @@ fun FishingApp(
             photoLocationExtractor = appContainer.photoLocationExtractor
         )
     )
+    val spotsPromoViewModel: SpotsPromoViewModel = viewModel(
+        factory = SpotsPromoViewModel.provideFactory(
+            appContext = context.applicationContext,
+            promoRepository = appContainer.promoRepository,
+            favoritesPreferences = appContainer.favoritesPreferences,
+            gpsLocationProvider = appContainer.gpsLocationProvider
+        )
+    )
 
     val sosState by homeViewModel.sosState.collectAsStateWithLifecycle()
     val authUiState by authViewModel.uiState.collectAsStateWithLifecycle()
     val feedState by communityViewModel.feedState.collectAsStateWithLifecycle()
     val detailState by communityViewModel.detailState.collectAsStateWithLifecycle()
     val composerState by communityViewModel.composerState.collectAsStateWithLifecycle()
+    val spotsState by spotsPromoViewModel.uiState.collectAsStateWithLifecycle()
     var pendingChatCategory by remember { mutableStateOf<PostCategory?>(null) }
 
     var splashStage by remember { mutableStateOf(SplashStage.INITIAL) }
@@ -157,6 +176,16 @@ fun FishingApp(
             duration = SnackbarDuration.Short
         )
         homeViewModel.consumeTapHint()
+    }
+
+    LaunchedEffect(spotsState.errorMessageResId, spotsState.infoMessageResId) {
+        val msgRes = spotsState.errorMessageResId ?: spotsState.infoMessageResId ?: return@LaunchedEffect
+        snackbarHostState.currentSnackbarData?.dismiss()
+        snackbarHostState.showSnackbar(
+            message = context.getString(msgRes),
+            duration = SnackbarDuration.Short
+        )
+        spotsPromoViewModel.clearMessages()
     }
 
     fun navigateToTab(route: String) {
@@ -271,6 +300,21 @@ fun FishingApp(
                             HomeMenuId.MY_LOG -> {
                                 navController.navigate(AppRoute.MY_LOG)
                             }
+                            HomeMenuId.FISHING_POINTS -> {
+                                navController.navigate(AppRoute.FISHING_POINTS)
+                            }
+                            HomeMenuId.BREAKWATER_INFO -> {
+                                navController.navigate(AppRoute.BREAKWATER_INFO)
+                            }
+                            HomeMenuId.BOAT_FISHING -> {
+                                navController.navigate(AppRoute.BOAT_FISHING)
+                            }
+                            HomeMenuId.PAID_FISHING -> {
+                                navController.navigate(AppRoute.PAID_FISHING)
+                            }
+                            HomeMenuId.YOUTUBE_PROMO -> {
+                                navController.navigate(AppRoute.YOUTUBE_PROMO)
+                            }
                             else -> {
                                 navController.navigate(AppRoute.comingSoon(item.id.routeArg))
                             }
@@ -287,11 +331,143 @@ fun FishingApp(
             }
 
             composable(AppRoute.MAP) {
-                ComingSoonScreen(
-                    titleResId = R.string.tab_map,
-                    showBackButton = false,
-                    onBackClick = { navigateToTab(AppRoute.HOME) },
-                    onGoHomeClick = { navigateToTab(AppRoute.HOME) }
+                MapHubScreen(
+                    spots = spotsState.spots,
+                    publicRestrooms = spotsState.publicRestrooms,
+                    favoriteSpotIds = spotsState.favoriteSpotIds,
+                    userCoordinates = spotsState.userCoordinates,
+                    isLocatingUser = spotsState.isLocatingUser,
+                    focusUserToken = spotsState.focusUserToken,
+                    onRequestLocation = { spotsPromoViewModel.requestCurrentLocation(focusMap = true) },
+                    onLocationPermissionDenied = spotsPromoViewModel::onLocationPermissionDenied,
+                    onToggleFavorite = spotsPromoViewModel::toggleFavorite,
+                    onSpotClick = { spot ->
+                        navController.navigate(AppRoute.spotDetail(spot.id))
+                    },
+                    onMapLaunchFailed = {
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(context.getString(R.string.spot_map_failed))
+                        }
+                    }
+                )
+            }
+
+            composable(AppRoute.FISHING_POINTS) {
+                SpotsListScreen(
+                    titleResId = R.string.menu_fishing_points,
+                    spots = spotsState.spots,
+                    allowedTypes = null,
+                    favoriteSpotIds = spotsState.favoriteSpotIds,
+                    userCoordinates = spotsState.userCoordinates,
+                    isLocatingUser = spotsState.isLocatingUser,
+                    focusUserToken = spotsState.focusUserToken,
+                    onRequestLocation = { spotsPromoViewModel.requestCurrentLocation(focusMap = true) },
+                    onLocationPermissionDenied = spotsPromoViewModel::onLocationPermissionDenied,
+                    onToggleFavorite = spotsPromoViewModel::toggleFavorite,
+                    onSpotClick = { spot ->
+                        navController.navigate(AppRoute.spotDetail(spot.id))
+                    },
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(AppRoute.BREAKWATER_INFO) {
+                SpotsListScreen(
+                    titleResId = R.string.menu_breakwater_info,
+                    spots = spotsState.spots,
+                    allowedTypes = setOf(SpotType.BREAKWATER, SpotType.NATIONAL_PARK),
+                    favoriteSpotIds = spotsState.favoriteSpotIds,
+                    userCoordinates = spotsState.userCoordinates,
+                    isLocatingUser = spotsState.isLocatingUser,
+                    focusUserToken = spotsState.focusUserToken,
+                    onRequestLocation = { spotsPromoViewModel.requestCurrentLocation(focusMap = true) },
+                    onLocationPermissionDenied = spotsPromoViewModel::onLocationPermissionDenied,
+                    onToggleFavorite = spotsPromoViewModel::toggleFavorite,
+                    onSpotClick = { spot ->
+                        navController.navigate(AppRoute.spotDetail(spot.id))
+                    },
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(AppRoute.BOAT_FISHING) {
+                SpotsListScreen(
+                    titleResId = R.string.menu_boat_fishing,
+                    spots = spotsState.spots,
+                    allowedTypes = setOf(SpotType.BOAT_PORT),
+                    favoriteSpotIds = spotsState.favoriteSpotIds,
+                    userCoordinates = spotsState.userCoordinates,
+                    isLocatingUser = spotsState.isLocatingUser,
+                    focusUserToken = spotsState.focusUserToken,
+                    onRequestLocation = { spotsPromoViewModel.requestCurrentLocation(focusMap = true) },
+                    onLocationPermissionDenied = spotsPromoViewModel::onLocationPermissionDenied,
+                    showBoatFreeBanner = true,
+                    onGoChatClick = {
+                        pendingChatCategory = null
+                        navigateToTab(AppRoute.CHAT)
+                    },
+                    onToggleFavorite = spotsPromoViewModel::toggleFavorite,
+                    onSpotClick = { spot ->
+                        navController.navigate(AppRoute.spotDetail(spot.id))
+                    },
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = AppRoute.SPOT_DETAIL_PATTERN,
+                arguments = listOf(navArgument("spotId") { type = NavType.StringType })
+            ) { entry ->
+                val spot = PublicSpotLoader.findSpotById(entry.arguments?.getString("spotId"))
+                if (spot != null) {
+                    SpotDetailScreen(
+                        spot = spot,
+                        isFavorite = spot.id in spotsState.favoriteSpotIds,
+                        onToggleFavorite = { spotsPromoViewModel.toggleFavorite(spot.id) },
+                        onMapLaunchFailed = {
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar(context.getString(R.string.spot_map_failed))
+                            }
+                        },
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+            }
+
+            composable(AppRoute.PAID_FISHING) {
+                PaidFishingScreen(
+                    currentUser = authUiState.currentUser,
+                    reports = spotsState.paidCatches,
+                    isLoading = spotsState.isLoadingPaidCatches,
+                    isSubmitting = spotsState.isSubmitting,
+                    onSubmitReport = spotsPromoViewModel::submitPaidCatch,
+                    onDeleteReport = spotsPromoViewModel::deletePaidCatch,
+                    onNavigateToLogin = {
+                        authViewModel.clearMessages()
+                        navController.navigate(AppRoute.LOGIN)
+                    },
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(AppRoute.YOUTUBE_PROMO) {
+                YoutubePromoScreen(
+                    currentUser = authUiState.currentUser,
+                    promos = spotsState.youtubePromos,
+                    isLoading = spotsState.isLoadingYoutubePromos,
+                    isSubmitting = spotsState.isSubmitting,
+                    onSubmitPromo = spotsPromoViewModel::submitYoutubePromo,
+                    onDeletePromo = spotsPromoViewModel::deleteYoutubePromo,
+                    onOpenFailed = {
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(context.getString(R.string.youtube_open_failed))
+                        }
+                    },
+                    onNavigateToLogin = {
+                        authViewModel.clearMessages()
+                        navController.navigate(AppRoute.LOGIN)
+                    },
+                    onBackClick = { navController.popBackStack() }
                 )
             }
 
@@ -443,11 +619,16 @@ fun FishingApp(
             }
 
             composable(AppRoute.FAVORITES) {
-                ComingSoonScreen(
-                    titleResId = R.string.tab_favorites,
-                    showBackButton = false,
-                    onBackClick = { navigateToTab(AppRoute.HOME) },
-                    onGoHomeClick = { navigateToTab(AppRoute.HOME) }
+                FavoritesScreen(
+                    spots = spotsState.spots,
+                    favoriteSpotIds = spotsState.favoriteSpotIds,
+                    onToggleFavorite = spotsPromoViewModel::toggleFavorite,
+                    onSpotClick = { spot ->
+                        navController.navigate(AppRoute.spotDetail(spot.id))
+                    },
+                    onExploreSpotsClick = {
+                        navController.navigate(AppRoute.BREAKWATER_INFO)
+                    }
                 )
             }
 
