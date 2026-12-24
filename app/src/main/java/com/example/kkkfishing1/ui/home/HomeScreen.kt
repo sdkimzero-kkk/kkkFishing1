@@ -64,6 +64,20 @@ import com.example.kkkfishing1.ui.theme.SosRed
 import com.example.kkkfishing1.ui.theme.SurfaceWhite
 import com.example.kkkfishing1.ui.theme.WarmCream
 
+data class HomeQuickMarineInfo(
+    val stationName: String,
+    val regionLabel: String = "",
+    val skyLabel: String? = null,
+    val observedAt: String? = null,
+    val isLoading: Boolean = false,
+    val windValue: String? = null,
+    val tempValue: String? = null,
+    val isWaterTemp: Boolean = true,
+    val mulLabel: String,
+    val nextTideTime: String? = null,
+    val isNextTideHigh: Boolean = true
+)
+
 @Composable
 fun HomeScreen(
     currentUser: UserProfile?,
@@ -73,7 +87,8 @@ fun HomeScreen(
     onMenuClick: (HomeMenuItem) -> Unit,
     onRecentPostClick: (CommunityPost) -> Unit,
     onGoChatClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    quickMarineInfo: HomeQuickMarineInfo? = null
 ) {
     val scrollState = rememberScrollState()
 
@@ -91,6 +106,7 @@ fun HomeScreen(
 
         QuickWeatherBar(
             items = HomeMenuCatalog.quickBarItems,
+            marineInfo = quickMarineInfo,
             onItemClick = onMenuClick
         )
 
@@ -343,49 +359,124 @@ private fun HomeHeroSection(
 @Composable
 private fun QuickWeatherBar(
     items: List<HomeMenuItem>,
+    marineInfo: HomeQuickMarineInfo?,
     onItemClick: (HomeMenuItem) -> Unit
 ) {
     Surface(
-        color = WarmCream,
+        color = SurfaceWhite,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(top = 10.dp, bottom = 12.dp, start = 12.dp, end = 12.dp)
         ) {
-            items.forEachIndexed { index, item ->
+            if (marineInfo != null) {
                 Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable { onItemClick(item) }
-                        .padding(vertical = 6.dp, horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.Center,
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = item.icon,
-                        contentDescription = null,
-                        tint = SeaNavy,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(id = item.titleResId),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = InkPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Surface(
+                        color = Color(0xFFE6F0F5),
+                        shape = RoundedCornerShape(999.dp)
+                    ) {
+                        Text(
+                            text = if (marineInfo.regionLabel.isNotBlank()) {
+                                "${stringResource(id = R.string.quick_region_header, marineInfo.stationName)} (${marineInfo.regionLabel})"
+                            } else {
+                                stringResource(id = R.string.quick_region_header, marineInfo.stationName)
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = SeaNavy,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                    val statusText = when {
+                        marineInfo.skyLabel != null && marineInfo.observedAt != null ->
+                            "${marineInfo.skyLabel} · ${stringResource(id = R.string.quick_region_live, marineInfo.observedAt.substringAfter(' ', marineInfo.observedAt).take(5))}"
+                        marineInfo.skyLabel != null -> marineInfo.skyLabel
+                        marineInfo.observedAt != null -> stringResource(
+                            id = R.string.quick_region_live,
+                            marineInfo.observedAt.substringAfter(' ', marineInfo.observedAt).take(5)
+                        )
+                        marineInfo.isLoading -> stringResource(id = R.string.quick_region_loading)
+                        else -> ""
+                    }
+                    if (statusText.isNotEmpty()) {
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = InkSecondary
+                        )
+                    }
                 }
-                if (index < items.lastIndex) {
-                    VerticalDivider(
-                        modifier = Modifier.height(22.dp),
-                        thickness = 1.dp,
-                        color = DividerSand
-                    )
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEachIndexed { index, item ->
+                    val primaryText = when {
+                        marineInfo == null -> stringResource(id = item.titleResId)
+                        index == 0 -> marineInfo.windValue ?: if (marineInfo.isLoading) "…" else "-"
+                        index == 1 -> marineInfo.tempValue ?: if (marineInfo.isLoading) "…" else "-"
+                        else -> marineInfo.mulLabel
+                    }
+                    val secondaryText = when {
+                        marineInfo == null -> null
+                        index == 0 -> stringResource(id = R.string.quick_wind_sub)
+                        index == 1 -> stringResource(
+                            id = if (marineInfo.isWaterTemp) R.string.quick_water_temp_sub else R.string.quick_air_temp_sub
+                        )
+                        else -> marineInfo.nextTideTime?.let { t ->
+                            stringResource(
+                                id = if (marineInfo.isNextTideHigh) R.string.quick_next_high_tide else R.string.quick_next_low_tide,
+                                t
+                            )
+                        } ?: stringResource(id = R.string.quick_tide_info)
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onItemClick(item) }
+                            .padding(vertical = 4.dp, horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = primaryText,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = SeaNavy,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (secondaryText != null) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = secondaryText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = InkSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    if (index < items.lastIndex) {
+                        VerticalDivider(
+                            modifier = Modifier.height(32.dp),
+                            thickness = 1.dp,
+                            color = DividerSand
+                        )
+                    }
                 }
             }
         }

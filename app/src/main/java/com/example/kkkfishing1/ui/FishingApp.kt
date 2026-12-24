@@ -46,11 +46,27 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.kkkfishing1.R
+import com.example.kkkfishing1.data.local.MarineCatalog
 import com.example.kkkfishing1.data.local.PublicSpotLoader
 import com.example.kkkfishing1.data.local.SpotCatalog
+import com.example.kkkfishing1.data.remote.KhoaMarineApi
+import com.example.kkkfishing1.data.remote.KmaWeatherApi
+import com.example.kkkfishing1.domain.GeoDistance
+import com.example.kkkfishing1.domain.TideCalculator
+import com.example.kkkfishing1.ui.home.HomeQuickMarineInfo
+import com.example.kkkfishing1.ui.spots.hasLocationPermission
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import com.example.kkkfishing1.data.model.BoardType
 import com.example.kkkfishing1.data.model.PostCategory
 import com.example.kkkfishing1.data.model.SpotType
+import com.example.kkkfishing1.ui.marine.FishingSafetyScreen
+import com.example.kkkfishing1.ui.marine.MarineWebViewScreen
+import com.example.kkkfishing1.ui.marine.SeaCctvScreen
+import com.example.kkkfishing1.ui.marine.WeatherTideScreen
+import com.example.kkkfishing1.ui.marine.WindyWeatherScreen
 import com.example.kkkfishing1.ui.spots.FavoritesScreen
 import com.example.kkkfishing1.ui.spots.MapHubScreen
 import com.example.kkkfishing1.ui.spots.PaidFishingScreen
@@ -128,6 +144,78 @@ fun FishingApp(
     val composerState by communityViewModel.composerState.collectAsStateWithLifecycle()
     val spotsState by spotsPromoViewModel.uiState.collectAsStateWithLifecycle()
     var pendingChatCategory by remember { mutableStateOf<PostCategory?>(null) }
+    var homeMarineInfo by remember { mutableStateOf<HomeQuickMarineInfo?>(null) }
+
+    LaunchedEffect(Unit) {
+        if (spotsState.userCoordinates == null && hasLocationPermission(context)) {
+            spotsPromoViewModel.requestCurrentLocation(focusMap = false)
+        }
+    }
+
+    LaunchedEffect(spotsState.userCoordinates) {
+        val c = spotsState.userCoordinates
+        val station = if (c != null && c.latitude in 32.0..39.5 && c.longitude in 124.0..132.5) {
+            MarineCatalog.tideStations.minByOrNull {
+                GeoDistance.distanceKm(c.latitude, c.longitude, it.latitude, it.longitude)
+            } ?: MarineCatalog.tideStations.first()
+        } else {
+            MarineCatalog.tideStations.first()
+        }
+
+        val today = LocalDate.now()
+        val calc = TideCalculator.calculate(station, today)
+        val nowHhMm = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm", Locale.US))
+        val fallbackNext = calc.events.firstOrNull { it.timeText >= nowHhMm } ?: calc.events.firstOrNull()
+
+        val regionLabel = context.getString(station.seaRegion.labelResId)
+        homeMarineInfo = HomeQuickMarineInfo(
+            stationName = station.name,
+            regionLabel = regionLabel,
+            isLoading = KhoaMarineApi.hasApiKey(),
+            mulLabel = calc.mulLabel,
+            nextTideTime = fallbackNext?.timeText,
+            isNextTideHigh = fallbackNext?.isHighTide ?: true
+        )
+
+        if (KhoaMarineApi.hasApiKey()) {
+            val obsResult = KhoaMarineApi.fetchRecentObservation(station.obsCode)
+            val obs = obsResult.getOrNull()
+            if (obsResult.isFailure) {
+                android.util.Log.e("KhoaApi", "dtRecent failed for ${station.obsCode}", obsResult.exceptionOrNull())
+            }
+            val liveTidesResult = KhoaMarineApi.fetchTideForecast(
+                obsCode = station.obsCode,
+                reqDateYyyyMmDd = today.format(DateTimeFormatter.ofPattern("yyyyMMdd", Locale.US))
+            )
+            val liveTides = liveTidesResult.getOrNull().orEmpty()
+            if (liveTidesResult.isFailure) {
+                android.util.Log.e("KhoaApi", "tideFcst failed for ${station.obsCode}", liveTidesResult.exceptionOrNull())
+            }
+            val liveNext = liveTides.firstOrNull { it.timeText >= nowHhMm } ?: liveTides.firstOrNull() ?: fallbackNext
+
+            val water = obs?.waterTempC
+            val air = obs?.airTempC
+            val kma = KmaWeatherApi.fetchCurrentWeather(station.latitude, station.longitude).getOrNull()
+            homeMarineInfo = HomeQuickMarineInfo(
+                stationName = obs?.stationName?.takeIf { it.isNotBlank() } ?: station.name,
+                regionLabel = regionLabel,
+                skyLabel = kma?.skyLabel,
+                observedAt = obs?.observedAt?.takeIf { it.isNotBlank() } ?: kma?.baseTimeLabel,
+                isLoading = false,
+                windValue = obs?.windSpeedMs?.let { "${it}m/s" } ?: kma?.windSpeedMs?.let { "${it}m/s" },
+                tempValue = when {
+                    water != null -> "${water}°C"
+                    air != null -> "${air}°C"
+                    kma?.tempC != null -> "${kma.tempC}°C"
+                    else -> null
+                },
+                isWaterTemp = water != null,
+                mulLabel = calc.mulLabel,
+                nextTideTime = liveNext?.timeText,
+                isNextTideHigh = liveNext?.isHighTide ?: true
+            )
+        }
+    }
 
     var splashStage by remember { mutableStateOf(SplashStage.INITIAL) }
     var splashRetryCount by remember { mutableStateOf(0) }
@@ -282,6 +370,7 @@ fun FishingApp(
                 HomeScreen(
                     currentUser = authUiState.currentUser,
                     recentPosts = feedState.recentHomePosts,
+                    quickMarineInfo = homeMarineInfo,
                     onSosClick = homeViewModel::onSosButtonClicked,
                     onProfileBadgeClick = { navigateToTab(AppRoute.PROFILE) },
                     onMenuClick = { item ->
@@ -314,6 +403,20 @@ fun FishingApp(
                             }
                             HomeMenuId.YOUTUBE_PROMO -> {
                                 navController.navigate(AppRoute.YOUTUBE_PROMO)
+                            }
+                            HomeMenuId.WINDY -> {
+                                navController.navigate(AppRoute.WINDY_WEATHER)
+                            }
+                            HomeMenuId.MARINE_WEATHER,
+                            HomeMenuId.TIDE_INFO,
+                            HomeMenuId.WEATHER_TIDE -> {
+                                navController.navigate(AppRoute.WEATHER_TIDE)
+                            }
+                            HomeMenuId.SEA_CCTV -> {
+                                navController.navigate(AppRoute.SEA_CCTV)
+                            }
+                            HomeMenuId.FISHING_SAFETY -> {
+                                navController.navigate(AppRoute.FISHING_SAFETY)
                             }
                             else -> {
                                 navController.navigate(AppRoute.comingSoon(item.id.routeArg))
@@ -466,6 +569,85 @@ fun FishingApp(
                     onNavigateToLogin = {
                         authViewModel.clearMessages()
                         navController.navigate(AppRoute.LOGIN)
+                    },
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(AppRoute.WINDY_WEATHER) {
+                WindyWeatherScreen(
+                    userCoordinates = spotsState.userCoordinates,
+                    onOpenFailed = {
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(context.getString(R.string.windy_open_failed))
+                        }
+                    },
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(AppRoute.WEATHER_TIDE) {
+                WeatherTideScreen(
+                    userCoordinates = spotsState.userCoordinates,
+                    onOpenWindyClick = { navController.navigate(AppRoute.WINDY_WEATHER) },
+                    onOpenFailed = {
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(context.getString(R.string.windy_open_failed))
+                        }
+                    },
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(AppRoute.SEA_CCTV) {
+                SeaCctvScreen(
+                    userCoordinates = spotsState.userCoordinates,
+                    onOpenInAppWeb = { title, url ->
+                        navController.navigate(AppRoute.marineWeb(title, url))
+                    },
+                    onOpenFailed = {
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(context.getString(R.string.cctv_open_failed))
+                        }
+                    },
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = AppRoute.MARINE_WEB_PATTERN,
+                arguments = listOf(
+                    navArgument("title") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("url") { type = NavType.StringType; defaultValue = "" }
+                )
+            ) { entry ->
+                val rawTitle = entry.arguments?.getString("title").orEmpty()
+                val rawUrl = entry.arguments?.getString("url").orEmpty()
+                val title = runCatching { java.net.URLDecoder.decode(rawTitle, "UTF-8") }.getOrDefault(rawTitle)
+                val url = runCatching { java.net.URLDecoder.decode(rawUrl, "UTF-8") }.getOrDefault(rawUrl)
+                MarineWebViewScreen(
+                    title = title,
+                    url = url,
+                    onOpenExternalFailed = {
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(context.getString(R.string.cctv_open_failed))
+                        }
+                    },
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(AppRoute.FISHING_SAFETY) {
+                FishingSafetyScreen(
+                    onActionFeedback = { msgRes, arg ->
+                        val text = if (arg != null) {
+                            context.getString(msgRes, arg)
+                        } else {
+                            context.getString(msgRes)
+                        }
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(text)
+                        }
                     },
                     onBackClick = { navController.popBackStack() }
                 )

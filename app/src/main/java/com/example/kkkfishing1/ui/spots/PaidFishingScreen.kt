@@ -55,6 +55,7 @@ import com.example.kkkfishing1.data.model.FishSpecies
 import com.example.kkkfishing1.data.model.PaidCatchReport
 import com.example.kkkfishing1.data.model.SeaRegion
 import com.example.kkkfishing1.data.model.UserProfile
+import com.example.kkkfishing1.ui.common.SearchInputField
 import com.example.kkkfishing1.ui.community.LoginRequiredDialog
 import com.example.kkkfishing1.ui.theme.InkPrimary
 import com.example.kkkfishing1.ui.theme.InkSecondary
@@ -90,6 +91,20 @@ fun PaidFishingScreen(
     var showCreateDialog by remember { mutableStateOf(false) }
     var showLoginPrompt by remember { mutableStateOf(false) }
     var deleteTargetId by remember { mutableStateOf<String?>(null) }
+    var selectedRegion by remember { mutableStateOf<SeaRegion?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    val filteredReports = remember(reports, selectedRegion, searchQuery) {
+        val q = searchQuery.trim()
+        reports.filter { r ->
+            val regionOk = selectedRegion == null || r.seaRegion == selectedRegion
+            val queryOk = q.isEmpty() ||
+                r.parkName.contains(q, ignoreCase = true) ||
+                r.summary.contains(q, ignoreCase = true) ||
+                r.authorNickname.contains(q, ignoreCase = true)
+            regionOk && queryOk
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -160,21 +175,36 @@ fun PaidFishingScreen(
                 }
             }
 
+            item {
+                SearchInputField(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    placeholderResId = R.string.search_hint_paid
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                RegionFilterRow(
+                    selectedRegion = selectedRegion,
+                    onSelect = { selectedRegion = it }
+                )
+            }
+
             if (isLoading) {
                 item {
                     CircularProgressIndicator(modifier = Modifier.padding(16.dp))
                 }
-            } else if (reports.isEmpty()) {
+            } else if (filteredReports.isEmpty()) {
                 item {
                     Text(
-                        text = stringResource(id = R.string.paid_empty),
+                        text = stringResource(
+                            id = if (reports.isEmpty()) R.string.paid_empty else R.string.search_empty_result
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = InkSecondary,
                         modifier = Modifier.padding(vertical = 24.dp)
                     )
                 }
             } else {
-                items(reports, key = { it.reportId }) { report ->
+                items(filteredReports, key = { it.reportId }) { report ->
                     PaidCatchCard(
                         report = report,
                         isOwner = currentUser?.uid == report.authorUid,

@@ -16,6 +16,7 @@ val localProperties = Properties().apply {
     }
 }
 val vworldApiKey: String = localProperties.getProperty("VWORLD_API_KEY", "")
+val dataGoKrApiKey: String = localProperties.getProperty("DATA_GO_KR_API_KEY", "")
 
 android {
     namespace = "com.example.kkkfishing1"
@@ -32,6 +33,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "VWORLD_API_KEY", "\"${vworldApiKey.replace("\"", "\\\"")}\"")
+        buildConfigField("String", "DATA_GO_KR_API_KEY", "\"${dataGoKrApiKey.replace("\"", "\\\"")}\"")
     }
 
     buildTypes {

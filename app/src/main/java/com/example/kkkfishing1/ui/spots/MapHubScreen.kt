@@ -71,6 +71,7 @@ import com.example.kkkfishing1.data.model.SeaRegion
 import com.example.kkkfishing1.data.model.SpotType
 import com.example.kkkfishing1.domain.GeoDistance
 import com.example.kkkfishing1.platform.GpsCoordinates
+import com.example.kkkfishing1.ui.common.SearchInputField
 import com.example.kkkfishing1.ui.theme.InkPrimary
 import com.example.kkkfishing1.ui.theme.InkSecondary
 import com.example.kkkfishing1.ui.theme.SurfaceWhite
@@ -132,6 +133,7 @@ fun MapHubScreen(
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     var selectedRegion by remember { mutableStateOf<SeaRegion?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(MapSpotFilter.SEA) }
     var selectedRadius by remember { mutableStateOf(RadiusFilter.ALL) }
     var layerMode by remember { mutableStateOf(VWorldLayerMode.BASE) }
@@ -155,7 +157,8 @@ fun MapHubScreen(
         }
     }
 
-    val filteredWithDistance = remember(spots, selectedRegion, selectedFilter, selectedRadius, userCoordinates) {
+    val filteredWithDistance = remember(spots, selectedRegion, searchQuery, selectedFilter, selectedRadius, userCoordinates) {
+        val q = searchQuery.trim()
         val baseList = spots.filter { spot ->
             val regionOk = selectedRegion == null || spot.seaRegion == selectedRegion
             val typeOk = when (selectedFilter) {
@@ -168,7 +171,11 @@ fun MapHubScreen(
                     spot.spotType == SpotType.NATIONAL_PARK ||
                     spot.isNationalPark
             }
-            regionOk && typeOk
+            val queryOk = q.isEmpty() ||
+                spot.name.contains(q, ignoreCase = true) ||
+                spot.address.contains(q, ignoreCase = true) ||
+                spot.rawFishText.contains(q, ignoreCase = true)
+            regionOk && typeOk && queryOk
         }
         val mapped = baseList.map { spot ->
             val dist = userCoordinates?.let {
@@ -275,6 +282,12 @@ fun MapHubScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 6.dp)
             ) {
+                SearchInputField(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    placeholderResId = R.string.search_hint_spots
+                )
+                Spacer(modifier = Modifier.height(6.dp))
                 RegionFilterRow(
                     selectedRegion = selectedRegion,
                     onSelect = { selectedRegion = it }

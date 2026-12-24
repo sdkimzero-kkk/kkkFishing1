@@ -20,6 +20,14 @@
     <string name="quick_windy">Windy</string>
     <string name="quick_marine_weather">해양기상</string>
     <string name="quick_tide_info">물때 정보</string>
+    <string name="quick_wind_sub">풍속</string>
+    <string name="quick_water_temp_sub">수온</string>
+    <string name="quick_air_temp_sub">기온</string>
+    <string name="quick_region_header">내 주변 · %1$s</string>
+    <string name="quick_region_live">%1$s 실시간</string>
+    <string name="quick_region_loading">불러오는 중…</string>
+    <string name="quick_next_high_tide">만조 %1$s</string>
+    <string name="quick_next_low_tide">간조 %1$s</string>
 
     <!-- Fishing Menu Grid (12 items) -->
     <string name="home_section_fishing_menu">낚시 메뉴</string>
@@ -339,4 +347,65 @@
     <string name="spots_error_submit_failed">등록에 실패했습니다. 로그인 상태 및 네트워크를 확인해 주세요.</string>
     <string name="spots_error_delete_failed">삭제에 실패했습니다. 잠시 후 다시 시도해 주세요.</string>
     <string name="community_deleted">삭제되었습니다.</string>
+    <string name="search_clear">검색어 지우기</string>
+    <string name="search_hint_spots">포인트명 · 주소 · 어종 검색</string>
+    <string name="search_hint_cctv">항만 · 지역명 검색</string>
+    <string name="search_hint_paid">낚시터명 · 어종 · 내용 검색</string>
+    <string name="search_hint_fishing_index">지점 · 어종 검색</string>
+    <string name="search_empty_result">조건에 맞는 항목이 없습니다.</string>
+
+    <!-- 004 Weather, Tide, Windy, CCTV, Safety -->
+    <string name="windy_title">Windy 해양 날씨</string>
+    <string name="windy_layer_wind">바람</string>
+    <string name="windy_layer_waves">파고</string>
+    <string name="windy_layer_rain">강수</string>
+    <string name="windy_open_external">Windy 앱/웹으로 크게 보기</string>
+    <string name="windy_open_failed">외부 브라우저를 열 수 없습니다.</string>
+
+    <string name="weather_tide_title">해양기상 · 물때</string>
+    <string name="tide_station_label">관측 지점</string>
+    <string name="tide_notice">※ 아래 물때·만조·간조 시각은 음력 기반 참고용 예상치입니다. 실제 출조 전 국립해양조사원 및 기상청 특보를 반드시 확인해 주세요.</string>
+    <string name="tide_high_label">만조(고조)</string>
+    <string name="tide_low_label">간조(저조)</string>
+    <string name="tide_height_cm">%1$dcm</string>
+    <string name="tide_open_windy">Windy 바람·파고 지도 보기</string>
+    <string name="tide_open_khoa">국립해양조사원 바다누리 열기</string>
+    <string name="tide_today_badge">오늘</string>
+    <string name="tide_live_badge">국립해양조사원 실시간</string>
+    <string name="tide_live_loading">실시간 조석예보 불러오는 중…</string>
+    <string name="obs_section_title">실시간 해양관측</string>
+    <string name="obs_water_temp">수온</string>
+    <string name="obs_air_temp">기온</string>
+    <string name="obs_wind_speed">풍속</string>
+    <string name="obs_pressure">기압</string>
+    <string name="obs_tide_height">조위</string>
+    <string name="fishing_index_section_title">바다낚시지수</string>
+    <string name="fishing_index_rock">갯바위</string>
+    <string name="fishing_index_boat">선상</string>
+    <string name="fishing_index_wave">파고</string>
+    <string name="cctv_live_loading">실시간 CCTV 이미지 불러오는 중…</string>
+    <string name="cctv_live_empty">현재 수신된 실시간 스틸컷이 없습니다.</string>
+
+    <string name="cctv_title">실시간 바다 CCTV</string>
+    <string name="cctv_live_section">항만 해무 CCTV (실시간 스틸컷)</string>
+    <string name="cctv_portal_section">유튜브 24시간 바다 라이브캠</string>
+    <string name="cctv_banner_body">지역을 선택하면 현재 송출 중인 24시간 유튜브 바다 실시간 라이브 영상 목록으로 바로 이동합니다.</string>
+    <string name="cctv_open_button">라이브 보기</string>
+    <string name="cctv_open_failed">CCTV 페이지를 열 수 없습니다.</string>
+
+    <string name="safety_title">낚시 안전 가이드</string>
+    <string name="safety_warning_title">사고 예방은 준비에서 시작됩니다</string>
+    <string name="safety_warning_body">실제 위급 상황에서는 즉시 해로드로 구조요청하거나 해양경찰(122)·소방(119)에 직접 신고하세요.</string>
+    <string name="safety_section_checklist">출조 전 필수 안전 수칙</string>
+    <string name="safety_item_1_title">구명조끼 · 미끄럼 방지화 착용</string>
+    <string name="safety_item_1_body">방파제·갯바위에서는 구명조끼와 스파이크화를 반드시 착용하고 두 손을 자유롭게 유지하세요.</string>
+    <string name="safety_item_2_title">기상특보 · 파고 · 물때 사전 확인</string>
+    <string name="safety_item_2_body">너울성 파도·강풍·풍랑주의보 발효 시 출조를 즉시 중단하고, 들물 전 안전한 장소로 이동하세요.</string>
+    <string name="safety_item_3_title">테트라포드 · 출입통제구역 진입 금지</string>
+    <string name="safety_item_3_body">테트라포드 추락 사고는 치명적입니다. 출입이 통제된 방파제 및 국립공원 위험 구간에는 들어가지 마세요.</string>
+    <string name="safety_item_4_title">2인 이상 동행 · 비상 연락망 공유</string>
+    <string name="safety_item_4_body">야간 낚시는 가능한 동행하고, 가족·지인에게 출조 위치와 귀가 예정 시각을 미리 알리세요.</string>
+    <string name="safety_item_5_title">쓰레기 되가져가기 · 환경 보호</string>
+    <string name="safety_item_5_body">폐낚싯줄, 미끼 봉투, 캔 등 모든 쓰레기는 수거해 깨끗한 바다를 함께 만들어 주세요.</string>
+    <string name="safety_section_emergency">긴급 구조 바로 연결</string>
 </resources>

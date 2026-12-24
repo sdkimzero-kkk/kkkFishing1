@@ -57,19 +57,22 @@ object HomeMenuCatalog {
             id = HomeMenuId.WINDY,
             titleResId = R.string.quick_windy,
             icon = Icons.Outlined.Air,
-            category = MenuCategory.QUICK_BAR
+            category = MenuCategory.QUICK_BAR,
+            isImplemented = true
         ),
         HomeMenuItem(
             id = HomeMenuId.MARINE_WEATHER,
             titleResId = R.string.quick_marine_weather,
             icon = Icons.Outlined.WbSunny,
-            category = MenuCategory.QUICK_BAR
+            category = MenuCategory.QUICK_BAR,
+            isImplemented = true
         ),
         HomeMenuItem(
             id = HomeMenuId.TIDE_INFO,
             titleResId = R.string.quick_tide_info,
             icon = Icons.Outlined.Waves,
-            category = MenuCategory.QUICK_BAR
+            category = MenuCategory.QUICK_BAR,
+            isImplemented = true
         )
     )
 
@@ -85,13 +88,15 @@ object HomeMenuCatalog {
             id = HomeMenuId.SEA_CCTV,
             titleResId = R.string.menu_sea_cctv,
             icon = Icons.Outlined.Videocam,
-            category = MenuCategory.FISHING_GRID
+            category = MenuCategory.FISHING_GRID,
+            isImplemented = true
         ),
         HomeMenuItem(
             id = HomeMenuId.WEATHER_TIDE,
             titleResId = R.string.menu_weather_tide,
             icon = Icons.Outlined.Water,
-            category = MenuCategory.FISHING_GRID
+            category = MenuCategory.FISHING_GRID,
+            isImplemented = true
         ),
         HomeMenuItem(
             id = HomeMenuId.CHAT_ROOM,
@@ -153,7 +158,8 @@ object HomeMenuCatalog {
             id = HomeMenuId.FISHING_SAFETY,
             titleResId = R.string.menu_fishing_safety,
             icon = Icons.Outlined.HealthAndSafety,
-            category = MenuCategory.FISHING_GRID
+            category = MenuCategory.FISHING_GRID,
+            isImplemented = true
         )
     )
 

@@ -30,9 +30,17 @@ object AppRoute {
     const val SPOT_DETAIL_PATTERN = "spots/detail/{spotId}"
     const val PAID_FISHING = "paid_fishing"
     const val YOUTUBE_PROMO = "youtube_promo"
+    const val WINDY_WEATHER = "marine/windy"
+    const val WEATHER_TIDE = "marine/weather_tide"
+    const val SEA_CCTV = "marine/sea_cctv"
+    const val FISHING_SAFETY = "marine/safety"
+    const val MARINE_WEB_PATTERN = "marine/web?title={title}&url={url}"
     const val POST_DETAIL_PATTERN = "post/detail/{postId}"
     const val POST_COMPOSE_PATTERN = "post/compose/{boardType}?category={category}"
     const val COMING_SOON_PATTERN = "coming_soon/{menuId}"
+
+    fun marineWeb(title: String, url: String): String =
+        "marine/web?title=${java.net.URLEncoder.encode(title, "UTF-8")}&url=${java.net.URLEncoder.encode(url, "UTF-8")}"
 
     fun spotDetail(spotId: String): String = "spots/detail/$spotId"
     fun postDetail(postId: String): String = "post/detail/$postId"

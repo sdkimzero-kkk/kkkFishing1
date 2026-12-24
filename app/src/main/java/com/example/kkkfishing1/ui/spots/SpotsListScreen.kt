@@ -74,6 +74,7 @@ import com.example.kkkfishing1.data.model.SpotType
 import com.example.kkkfishing1.domain.GeoDistance
 import com.example.kkkfishing1.platform.ExternalLinkActions
 import com.example.kkkfishing1.platform.GpsCoordinates
+import com.example.kkkfishing1.ui.common.SearchInputField
 import com.example.kkkfishing1.ui.theme.DividerSand
 import com.example.kkkfishing1.ui.theme.InkPrimary
 import com.example.kkkfishing1.ui.theme.InkSecondary
@@ -106,6 +107,7 @@ fun SpotsListScreen(
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     var selectedRegion by remember { mutableStateOf<SeaRegion?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
     var selectedRadius by remember { mutableStateOf(RadiusFilter.ALL) }
     var layerMode by remember { mutableStateOf(VWorldLayerMode.BASE) }
     var isMapLoaded by remember { mutableStateOf(false) }
@@ -127,10 +129,16 @@ fun SpotsListScreen(
         }
     }
 
-    val filteredWithDistance = remember(spots, allowedTypes, selectedRegion, selectedRadius, userCoordinates) {
+    val filteredWithDistance = remember(spots, allowedTypes, selectedRegion, searchQuery, selectedRadius, userCoordinates) {
+        val q = searchQuery.trim()
         val baseList = spots.filter { spot ->
-            (allowedTypes == null || spot.spotType in allowedTypes) &&
-                (selectedRegion == null || spot.seaRegion == selectedRegion)
+            val typeOk = allowedTypes == null || spot.spotType in allowedTypes
+            val regionOk = selectedRegion == null || spot.seaRegion == selectedRegion
+            val queryOk = q.isEmpty() ||
+                spot.name.contains(q, ignoreCase = true) ||
+                spot.address.contains(q, ignoreCase = true) ||
+                spot.rawFishText.contains(q, ignoreCase = true)
+            typeOk && regionOk && queryOk
         }
         val mapped = baseList.map { spot ->
             val dist = userCoordinates?.let {
@@ -225,6 +233,12 @@ fun SpotsListScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            SearchInputField(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                placeholderResId = R.string.search_hint_spots,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
