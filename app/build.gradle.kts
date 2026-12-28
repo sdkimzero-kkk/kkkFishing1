@@ -82,6 +82,7 @@ dependencies {
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
     implementation(libs.play.services.location)
+    implementation(libs.play.services.auth)
     implementation(libs.kotlinx.coroutines.play.services)
 
     testImplementation(libs.junit)

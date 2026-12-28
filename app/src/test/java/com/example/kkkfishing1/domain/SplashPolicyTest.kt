@@ -8,8 +8,8 @@ class SplashPolicyTest {
     @Test
     fun holdsInitialStageUntilMinimumDisplayDurationEvenWhenReady() {
         assertEquals(SplashStage.INITIAL, SplashPolicy.evaluate(0L, isBootstrapReady = true))
-        assertEquals(SplashStage.INITIAL, SplashPolicy.evaluate(1_599L, isBootstrapReady = true))
-        assertEquals(SplashStage.FINISHED, SplashPolicy.evaluate(1_600L, isBootstrapReady = true))
+        assertEquals(SplashStage.INITIAL, SplashPolicy.evaluate(799L, isBootstrapReady = true))
+        assertEquals(SplashStage.FINISHED, SplashPolicy.evaluate(800L, isBootstrapReady = true))
     }
 
     @Test

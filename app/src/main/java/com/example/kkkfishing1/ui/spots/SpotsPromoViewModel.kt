@@ -56,7 +56,13 @@ class SpotsPromoViewModel(
     )
     val uiState: StateFlow<SpotsPromoUiState> = _uiState.asStateFlow()
 
-    init {
+    private var spotsLoaded = false
+    private var paidCatchesLoaded = false
+    private var youtubePromosLoaded = false
+
+    fun ensureSpotsLoaded() {
+        if (spotsLoaded) return
+        spotsLoaded = true
         viewModelScope.launch {
             val loaded = PublicSpotLoader.loadAllSpots(appContext)
             _uiState.update {
@@ -66,7 +72,17 @@ class SpotsPromoViewModel(
                 )
             }
         }
+    }
+
+    fun ensurePaidCatchesLoaded() {
+        if (paidCatchesLoaded) return
+        paidCatchesLoaded = true
         refreshPaidCatches()
+    }
+
+    fun ensureYoutubePromosLoaded() {
+        if (youtubePromosLoaded) return
+        youtubePromosLoaded = true
         refreshYoutubePromos()
     }
 

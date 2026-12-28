@@ -8,7 +8,7 @@ enum class SplashStage {
 }
 
 object SplashPolicy {
-    const val MIN_DISPLAY_MS = 1_600L
+    const val MIN_DISPLAY_MS = 800L
     const val SLOW_MESSAGE_THRESHOLD_MS = 2_000L
     const val RETRY_THRESHOLD_MS = 5_000L
 

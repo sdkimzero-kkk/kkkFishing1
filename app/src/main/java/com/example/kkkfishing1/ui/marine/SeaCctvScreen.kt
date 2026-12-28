@@ -1,8 +1,17 @@
 package com.example.kkkfishing1.ui.marine
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
+import android.view.ViewGroup
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,15 +21,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -42,14 +54,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import coil3.compose.AsyncImage
 import com.example.kkkfishing1.R
 import com.example.kkkfishing1.data.local.MarineCatalog
+import com.example.kkkfishing1.data.local.SeaCctvStation
 import com.example.kkkfishing1.data.model.SeaRegion
 import com.example.kkkfishing1.data.remote.KhoaMarineApi
 import com.example.kkkfishing1.data.remote.LiveCctvItem
@@ -61,7 +77,9 @@ import com.example.kkkfishing1.ui.theme.DeepTeal
 import com.example.kkkfishing1.ui.theme.InkPrimary
 import com.example.kkkfishing1.ui.theme.InkSecondary
 import com.example.kkkfishing1.ui.theme.SeaNavy
+import com.example.kkkfishing1.ui.theme.SeaNavyDark
 import com.example.kkkfishing1.ui.theme.SeaNavyLight
+import com.example.kkkfishing1.ui.theme.SosRed
 import com.example.kkkfishing1.ui.theme.SurfaceWhite
 import com.example.kkkfishing1.ui.theme.WarmCream
 
@@ -80,6 +98,7 @@ fun SeaCctvScreen(
     var liveItems by remember { mutableStateOf<List<LiveCctvItem>>(emptyList()) }
     var isLoadingLive by remember { mutableStateOf(false) }
     var refreshToken by remember { mutableStateOf(0) }
+    var activeEmbedId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(refreshToken) {
         if (!KhoaMarineApi.hasApiKey()) return@LaunchedEffect
@@ -270,74 +289,192 @@ fun SeaCctvScreen(
             }
 
             items(items, key = { it.first.id }) { (station, distKm) ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
+                YoutubeLiveEmbedCard(
+                    station = station,
+                    distanceKm = distKm,
+                    isPlaying = activeEmbedId == station.id,
+                    onStartPlay = { activeEmbedId = station.id },
+                    onStopPlay = { activeEmbedId = null },
+                    onOpenExternal = {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(station.webUrl)).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        if (runCatching { context.startActivity(intent) }.isFailure) {
+                            onOpenInAppWeb(station.name, station.webUrl)
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun YoutubeLiveEmbedCard(
+    station: SeaCctvStation,
+    distanceKm: Double?,
+    isPlaying: Boolean,
+    onStartPlay: () -> Unit,
+    onStopPlay: () -> Unit,
+    onOpenExternal: () -> Unit
+) {
+    val embedUrl = remember(station.webUrl) {
+        station.webUrl.replace("https://www.youtube.com/", "https://m.youtube.com/")
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = SosRed
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = station.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = InkPrimary,
-                                fontWeight = FontWeight.SemiBold
+                        Text(
+                            text = stringResource(id = R.string.cctv_live_badge),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SurfaceWhite,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    Text(
+                        text = station.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = InkPrimary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (isPlaying) {
+                        TextButton(onClick = onStopPlay) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = stringResource(id = R.string.cctv_close_embed),
+                                modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = station.area,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = InkSecondary
+                            Text(text = stringResource(id = R.string.cctv_close_embed))
+                        }
+                    }
+                    IconButton(onClick = onOpenExternal, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            imageVector = Icons.Outlined.OpenInNew,
+                            contentDescription = stringResource(id = R.string.cctv_open_button),
+                            tint = SeaNavy,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = SeaNavyLight
+                ) {
+                    Text(
+                        text = stringResource(id = station.seaRegion.labelResId),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SeaNavy,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+                if (distanceKm != null) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = WarmCream
+                    ) {
+                        Text(
+                            text = GeoDistance.formatCompact(distanceKm),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = InkSecondary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = station.area,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkSecondary
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (isPlaying) {
+                AndroidView(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(340.dp)
+                        .clip(RoundedCornerShape(10.dp)),
+                    factory = { ctx ->
+                        WebView(ctx).apply {
+                            layoutParams = ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Surface(
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = SeaNavyLight
-                                ) {
-                                    Text(
-                                        text = stringResource(id = station.seaRegion.labelResId),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = SeaNavy,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                                }
-                                if (distKm != null) {
-                                    Surface(
-                                        shape = RoundedCornerShape(999.dp),
-                                        color = WarmCream
-                                    ) {
-                                        Text(
-                                            text = GeoDistance.formatCompact(distKm),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = InkSecondary,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                        )
-                                    }
-                                }
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            settings.mediaPlaybackRequiresUserGesture = true
+                            settings.cacheMode = WebSettings.LOAD_DEFAULT
+                            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                            webChromeClient = WebChromeClient()
+                            webViewClient = WebViewClient()
+                            loadUrl(embedUrl)
+                        }
+                    }
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(SeaNavy, SeaNavyDark)
+                            )
+                        )
+                        .clickable(onClick = onStartPlay),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.22f),
+                            modifier = Modifier.size(56.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Filled.PlayArrow,
+                                    contentDescription = stringResource(id = R.string.cctv_tap_to_play),
+                                    tint = SurfaceWhite,
+                                    modifier = Modifier.size(34.dp)
+                                )
                             }
                         }
-
-                        Button(
-                            onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(station.webUrl)).apply {
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                }
-                                if (runCatching { context.startActivity(intent) }.isFailure) {
-                                    onOpenInAppWeb(station.name, station.webUrl)
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = SeaNavy)
-                        ) {
-                            Icon(imageVector = Icons.Outlined.Videocam, contentDescription = null)
-                            Spacer(modifier = Modifier.padding(horizontal = 3.dp))
-                            Text(text = stringResource(id = R.string.cctv_open_button))
-                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(id = R.string.cctv_tap_to_play),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = SurfaceWhite.copy(alpha = 0.92f)
+                        )
                     }
                 }
             }

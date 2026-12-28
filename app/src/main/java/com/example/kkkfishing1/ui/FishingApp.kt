@@ -1,6 +1,9 @@
 package com.example.kkkfishing1.ui
 
 import android.app.Activity
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -305,9 +308,46 @@ fun FishingApp(
         }
     }
 
+    var pendingGoogleKeepLoggedIn by remember { mutableStateOf(true) }
+    var pendingGoogleOnSignedIn by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val legacyGoogleSignInLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { activityResult ->
+        val result = appContainer.googleSignInHelper.parseLegacySignInResult(activityResult.data)
+        val callback = pendingGoogleOnSignedIn ?: {}
+        pendingGoogleOnSignedIn = null
+        authViewModel.handleGoogleSignInResult(
+            result = result,
+            keepLoggedIn = pendingGoogleKeepLoggedIn,
+            onSuccess = {
+                authViewModel.uiState.value.currentUser?.nickname?.let(::showWelcomeSnackbar)
+                callback()
+            }
+        )
+    }
+
     fun launchGoogleSignIn(keepLoggedIn: Boolean = true, onSignedIn: () -> Unit) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val legacyIntent = appContainer.googleSignInHelper.createLegacySignInIntent(context)
+            if (legacyIntent != null) {
+                pendingGoogleKeepLoggedIn = keepLoggedIn
+                pendingGoogleOnSignedIn = onSignedIn
+                legacyGoogleSignInLauncher.launch(legacyIntent)
+                return
+            }
+        }
         coroutineScope.launch {
             val result = appContainer.googleSignInHelper.requestGoogleIdToken(context)
+            if (result is com.example.kkkfishing1.platform.GoogleSignInResult.NoCredential) {
+                val legacyIntent = appContainer.googleSignInHelper.createLegacySignInIntent(context)
+                if (legacyIntent != null) {
+                    pendingGoogleKeepLoggedIn = keepLoggedIn
+                    pendingGoogleOnSignedIn = onSignedIn
+                    legacyGoogleSignInLauncher.launch(legacyIntent)
+                    return@launch
+                }
+            }
             authViewModel.handleGoogleSignInResult(
                 result = result,
                 keepLoggedIn = keepLoggedIn,
@@ -418,9 +458,6 @@ fun FishingApp(
                             HomeMenuId.FISHING_SAFETY -> {
                                 navController.navigate(AppRoute.FISHING_SAFETY)
                             }
-                            else -> {
-                                navController.navigate(AppRoute.comingSoon(item.id.routeArg))
-                            }
                         }
                     },
                     onRecentPostClick = { post ->
@@ -434,6 +471,7 @@ fun FishingApp(
             }
 
             composable(AppRoute.MAP) {
+                LaunchedEffect(Unit) { spotsPromoViewModel.ensureSpotsLoaded() }
                 MapHubScreen(
                     spots = spotsState.spots,
                     publicRestrooms = spotsState.publicRestrooms,
@@ -456,6 +494,7 @@ fun FishingApp(
             }
 
             composable(AppRoute.FISHING_POINTS) {
+                LaunchedEffect(Unit) { spotsPromoViewModel.ensureSpotsLoaded() }
                 SpotsListScreen(
                     titleResId = R.string.menu_fishing_points,
                     spots = spotsState.spots,
@@ -475,6 +514,7 @@ fun FishingApp(
             }
 
             composable(AppRoute.BREAKWATER_INFO) {
+                LaunchedEffect(Unit) { spotsPromoViewModel.ensureSpotsLoaded() }
                 SpotsListScreen(
                     titleResId = R.string.menu_breakwater_info,
                     spots = spotsState.spots,
@@ -494,6 +534,7 @@ fun FishingApp(
             }
 
             composable(AppRoute.BOAT_FISHING) {
+                LaunchedEffect(Unit) { spotsPromoViewModel.ensureSpotsLoaded() }
                 SpotsListScreen(
                     titleResId = R.string.menu_boat_fishing,
                     spots = spotsState.spots,
@@ -538,6 +579,7 @@ fun FishingApp(
             }
 
             composable(AppRoute.PAID_FISHING) {
+                LaunchedEffect(Unit) { spotsPromoViewModel.ensurePaidCatchesLoaded() }
                 PaidFishingScreen(
                     currentUser = authUiState.currentUser,
                     reports = spotsState.paidCatches,
@@ -554,6 +596,7 @@ fun FishingApp(
             }
 
             composable(AppRoute.YOUTUBE_PROMO) {
+                LaunchedEffect(Unit) { spotsPromoViewModel.ensureYoutubePromosLoaded() }
                 YoutubePromoScreen(
                     currentUser = authUiState.currentUser,
                     promos = spotsState.youtubePromos,

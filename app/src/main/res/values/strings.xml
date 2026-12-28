@@ -389,8 +389,11 @@
     <string name="cctv_title">실시간 바다 CCTV</string>
     <string name="cctv_live_section">항만 해무 CCTV (실시간 스틸컷)</string>
     <string name="cctv_portal_section">유튜브 24시간 바다 라이브캠</string>
-    <string name="cctv_banner_body">지역을 선택하면 현재 송출 중인 24시간 유튜브 바다 실시간 라이브 영상 목록으로 바로 이동합니다.</string>
+    <string name="cctv_banner_body">아래 카드를 탭하면 자동재생 없이 앱 안에서 바로 유튜브 실시간 바다 라이브캠을 열 수 있습니다.</string>
     <string name="cctv_open_button">라이브 보기</string>
+    <string name="cctv_tap_to_play">탭하여 실시간 라이브 열기</string>
+    <string name="cctv_close_embed">닫기</string>
+    <string name="cctv_live_badge">LIVE</string>
     <string name="cctv_open_failed">CCTV 페이지를 열 수 없습니다.</string>
 
     <string name="safety_title">낚시 안전 가이드</string>
